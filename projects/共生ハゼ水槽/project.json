@@ -58,20 +58,20 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 3,
+          "version": 4,
           "route": "external",
           "source": {
             "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
             "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
           },
           "files": [
-            "species/amblyeleotris-diagonalis/model/v3/amblyeleotris-diagonalis-v3.glb"
+            "species/amblyeleotris-diagonalis/model/v4/amblyeleotris-diagonalis-v4.glb"
           ],
-          "sha256": "9fe365ffe1a7e9d250ad790a3e2d075d0d82f426c14178626875ddaac0451354",
-          "preview": "species/amblyeleotris-diagonalis/model/v3/web/preview.html",
+          "sha256": "733361a994e63facace816c7c86e08830557418aa7dfa741eda93869655f2d8c",
+          "preview": "species/amblyeleotris-diagonalis/model/v4/web/preview.html",
           "preview_url": "https://claude.ai/artifact/2zpFJ8sPYG7DjjPMQjR2wi",
           "review": {
-            "version": 3,
+            "version": 4,
             "mode": "main_only",
             "reason": "ユーザーが明示した部分修正",
             "status": "passed",
@@ -96,27 +96,28 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 2,
+          "version": 3,
           "route": "external",
           "source": {
             "file": "species/alpheus-bellulus/model/external/tripo-original.glb",
             "sha256": "123afb2aea1c206e1136621267ce1c03044140569d7085ddbbe33fd364186313"
           },
           "files": [
-            "species/alpheus-bellulus/model/v2/alpheus-bellulus-v2.glb"
+            "species/alpheus-bellulus/model/v3/alpheus-bellulus-v3.glb"
           ],
-          "sha256": "d544a3ecf3fcbf1572251a8200a3683b3bc2196bfe6eada3222f7bd2d3727bce",
-          "preview": "species/alpheus-bellulus/model/v2/web/preview-offline.html",
+          "sha256": "5606543fbdd0c19d78d2871c56f38845718a72480283e10ebd7ca0742c7d7791",
+          "preview": "species/alpheus-bellulus/model/v3/web/preview.html",
+          "preview_url": "https://claude.ai/artifact/RkZL5nzjgXQePjt1H9dfTq",
           "review": {
-            "version": 2,
+            "version": 3,
             "mode": "main_only",
+            "reason": "ユーザーが明示した部分修正",
             "status": "passed",
-            "record": "species/alpheus-bellulus/reviews.md",
             "verdicts": {
               "main": "OK"
-            }
-          },
-          "preview_url": "https://claude.ai/artifact/RkZL5nzjgXQePjt1H9dfTq"
+            },
+            "record": "species/alpheus-bellulus/reviews.md"
+          }
         }
       }
     }
@@ -173,6 +174,20 @@
       "stage": "model",
       "event": "preview_published",
       "note": "offline HTMLが開けないとの報告。Artifactで公開"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "胸鰭・腹鰭を新造せず、元の鰭を切って位置調整・再接続。腹鰭はもう少し内側へ"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "alpheus-bellulus",
+      "event": "changes_requested",
+      "note": "切除したツメの根本が残っている。完全に除去"
     }
   ]
 }

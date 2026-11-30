@@ -180,7 +180,7 @@
   "aquarium": {
     "status": "done",
     "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
-    "version": 3,
+    "version": 4,
     "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
     "files": [
       "aquarium/index.html",
@@ -364,6 +364,13 @@
       "event": "updated",
       "version": 3,
       "note": "エビが砂の上・巣穴の傾斜に沿うように（浮遊を解消）、クサビライシ・バブルディスクの触手の揺れ、ブルーホワイト照明とサンゴの蛍光"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 4,
+      "note": "ハゼがライブロックに引っかかる・めり込む問題を修正（岩の下の通れない範囲を判定、尾から巣穴へ戻る、トンネル沿いの出入り、砂より下に沈まない）"
     }
   ]
 }

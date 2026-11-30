@@ -338,6 +338,7 @@
     const [bx, bz] = rel(L.burrow.x, L.burrow.z);
     burrowE = { x: bx, z: bz, out: L.burrow.out_deg * Math.PI / 180 - dr, dr, rel };
     if (sandGeo) { updateSand(); placeHole(); }
+    buildRockGrid(); homeCache = null;
     updatePanel();
   }
   const save = () => store.set(SAVE_KEY, JSON.stringify(cur));
@@ -454,6 +455,45 @@
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const headYaw = (dx, dz) => Math.atan2(dz, -dx);            // yaw that points the head (-x) along (dx, dz)
   const ease = s => s * s * (3 - 2 * s);
+  // Where the live rock comes down close to the sand the goby cannot go. Rasterise the rock's triangles (world space)
+  // into a 2.5 mm grid holding the lowest rock height over each cell; rebuilt when the rock is moved or turned.
+  const GRID = 0.0025, GN = Math.ceil(W / GRID);
+  const rockLow = new Float32Array(GN * GN);
+  function buildRockGrid() {
+    rockLow.fill(Infinity);
+    const e = editables.get('rock'); if (!e) return;
+    e.mesh.updateMatrixWorld(true);
+    const pos = e.mesh.geometry.attributes.position, idx = e.mesh.geometry.index.array, mw = e.mesh.matrixWorld, v = new THREE.Vector3();
+    const wp = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mw); wp[i * 3] = v.x; wp[i * 3 + 1] = v.y; wp[i * 3 + 2] = v.z; }
+    const cell = c => Math.floor((c + W / 2) / GRID);
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+      const y = Math.min(wp[a + 1], wp[b + 1], wp[c + 1]);
+      const i0 = Math.max(0, cell(Math.min(wp[a], wp[b], wp[c]))), i1 = Math.min(GN - 1, cell(Math.max(wp[a], wp[b], wp[c])));
+      const j0 = Math.max(0, cell(Math.min(wp[a + 2], wp[b + 2], wp[c + 2]))), j1 = Math.min(GN - 1, cell(Math.max(wp[a + 2], wp[b + 2], wp[c + 2])));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GN + i; if (y < rockLow[k]) rockLow[k] = y; }
+    }
+  }
+  // true where a goby body (about 3 cm tall with its fins) does not fit: under low rock, on the Fungia, outside the glass
+  function blocked(x, z) {
+    if (Math.abs(x) > W / 2 - 0.006 || Math.abs(z) > D / 2 - 0.006) return true;
+    const ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out), dx = x - burrowE.x, dz = z - burrowE.z;
+    const along = dx * ox + dz * oz, across = Math.abs(-dx * oz + dz * ox);
+    const mouth = along > -0.07 && along < 0.03 && across < 0.016;              // the burrow mouth and the tunnel
+    if (mouth && along < -0.004) return true;                                   // the tunnel itself is only for burrow states
+    if (mouth && along < 0.004) return false;
+    const k = curOf('kusabi'); if (Math.hypot(x - k.x, z - k.z) < 0.046) return true;
+    const i = Math.floor((x + W / 2) / GRID), j = Math.floor((z + D / 2) / GRID);
+    return rockLow[j * GN + i] < ground(x, z) + (mouth ? 0.016 : 0.03);        // the slim tail can tuck under the rim by the mouth
+  }
+  function bodyCost(x, z, yaw, len) {       // how many points along the body are where it cannot be (0 = fits)
+    const [dx, dz] = [Math.cos(yaw), -Math.sin(yaw)]; let n = 0;
+    for (const f of [0, 0.2, 0.4, 0.6, 0.8, 0.98]) if (blocked(x + dx * len * f, z + dz * len * f)) n += f === 0 ? 3 : 1;
+    return n;
+  }
+  const bodyFree = (x, z, yaw, len) => bodyCost(x, z, yaw, len) === 0;
+  let homeCache = null;
   const surfaceUnder = (x, z) => { const h = rockHit(x, z); const g = ground(x, z); return h && h.point.y < g + 0.06 ? Math.max(g, h.point.y) : g; };
 
   // the goby (root = snout). Behaviours: rest on guard at the entrance with its tail by the burrow, hover, dart out
@@ -462,26 +502,34 @@
   const tailDir = yaw => [Math.cos(yaw), -Math.sin(yaw)];            // snout -> tail in world xz
   const headDir = yaw => [-Math.cos(yaw), Math.sin(yaw)];
   function gobyHome(G) {
-    const o = burrowE.out, a = o + 0.55, len = G.len;
+    if (G && G.tempHome) return G.tempHome;
+    if (homeCache) return homeCache;
+    const o = burrowE.out, len = G.len;
     const tx = burrowE.x + Math.sin(o) * 0.016, tz = burrowE.z + Math.cos(o) * 0.016;   // tail tip just by the entrance
-    const x = tx + Math.sin(a) * len, z = tz + Math.cos(a) * len;
-    return { x, z, yaw: headYaw(Math.sin(a), Math.cos(a)), tail: [tx, tz] };
+    let best = null;
+    for (const da of [0.2, 0, 0.4, -0.2, 0.6, -0.4, 0.8, 1.0]) {
+      const a = o + da, x = tx + Math.sin(a) * len, z = tz + Math.cos(a) * len, yaw = headYaw(Math.sin(a), Math.cos(a));
+      const c = bodyCost(x, z, yaw, len * 0.92);
+      if (!best || c < best.c) best = { x, z, yaw, tail: [tx, tz], c };
+      if (c === 0) break;
+    }
+    return (homeCache = best);
   }
   function initGoby(G) {
     const h = gobyHome(G);
-    Object.assign(G, { x: h.x, z: h.z, y: 0, yaw: h.yaw, state: 'rest', t: 0, dur: 3, beat: 0, pitch: 0, hidden: false, curve: 0, flick: 0, lastYaw: h.yaw });
+    Object.assign(G, { x: h.x, z: h.z, y: gobyRestY({ ...G, yaw: h.yaw }, h.x, h.z), yaw: h.yaw, state: 'rest', t: 0, dur: 3, beat: 0, pitch: 0, hidden: false, curve: 0, flick: 0, lastYaw: h.yaw });
   }
   function gobyRestY(G, x, z) {
     const [dx, dz] = tailDir(G.yaw);
     let y = -1;
-    for (const f of [0.12, 0.45, 0.8]) y = Math.max(y, surfaceUnder(x + dx * G.len * f, z + dz * G.len * f));
+    for (const f of [0.08, 0.3, 0.55, 0.8]) y = Math.max(y, ground(x + dx * G.len * f, z + dz * G.len * f));
     return y - G.minY * 0.92;
   }
   const freeSpot = (x, z, G) => {
     const [dx, dz] = tailDir(G.yaw);
-    if (Math.abs(x) > W / 2 - 0.03 || Math.abs(z) > D / 2 - 0.03) return false;
-    for (const f of [0, 0.5]) { const px = x + dx * G.len * f, pz = z + dz * G.len * f, h = rockHit(px, pz); if (h && h.point.y < ground(px, pz) + 0.05) return false; }
-    const k = curOf('kusabi'); return Math.hypot(x - k.x, z - k.z) > 0.055;
+    if (Math.abs(x) > W / 2 - 0.04 || Math.abs(z) > D / 2 - 0.04) return false;
+    for (let a = 0; a < 6.28; a += 0.785) if (blocked(x + Math.sin(a) * 0.035, z + Math.cos(a) * 0.035)) return false;   // room to turn around
+    return !blocked(x, z);
   };
   function pickAround(G, rMin, rMax, spread) {
     const h = gobyHome(G);
@@ -495,14 +543,57 @@
   // turn the head toward (tx, tz) at a limited rate and swim forward; slows down while the turn is sharp
   function steer(G, tx, tz, speed, turn, dt) {
     const want = headYaw(tx - G.x, tz - G.z), d = angDiff(want, G.yaw);
-    G.yaw += THREE.MathUtils.clamp(d, -turn * dt, turn * dt);
     const dist = Math.hypot(tx - G.x, tz - G.z);
+    if (G.escape) {
+      // wriggling free: head for open water first (only the front half of the body is checked, the tail follows)
+      G.escape.t -= dt;
+      const prevYaw = G.yaw;
+      G.yaw += THREE.MathUtils.clamp(angDiff(G.escape.yaw, G.yaw), -turn * dt, turn * dt);
+      if (bodyCost(G.x, G.z, G.yaw, G.len * 0.92) > bodyCost(G.x, G.z, prevYaw, G.len * 0.92)) G.yaw = prevYaw;
+      const [hx, hz] = headDir(G.yaw), x = G.x + hx * speed * 0.6 * dt, z = G.z + hz * speed * 0.6 * dt;
+      if (bodyCost(x, z, G.yaw, G.len * 0.92) <= bodyCost(G.x, G.z, G.yaw, G.len * 0.92)) { G.x = x; G.z = z; }
+      if (G.escape.t <= 0) G.escape = null;
+      G.stuck = 0; return dist;
+    }
     const v = Math.min(dist / Math.max(dt, 1e-3), speed * Math.max(0.15, Math.cos(Math.min(Math.abs(d), 1.4))));
-    const [hx, hz] = headDir(G.yaw); G.x += hx * v * dt; G.z += hz * v * dt;
+    const base = G.yaw + THREE.MathUtils.clamp(d, -turn * dt, turn * dt), side = d >= 0 ? 1 : -1;
+    // try the wanted turn first, then turning a little more either way, at full / slow / no speed; take the first move
+    // that fits, or (if the body is already wedged, e.g. after the rock was moved) the one that frees it the most
+    const now = bodyCost(G.x, G.z, G.yaw, G.len * 0.92);
+    let best = null;
+    for (const extra of [0, side * 0.08, -side * 0.08, side * 0.2, -side * 0.2]) {
+      const yaw = base + extra * Math.min(1, turn * dt * 4);
+      for (const k of [1, 0.4, 0]) {
+        const [hx, hz] = headDir(yaw), x = G.x + hx * v * dt * k, z = G.z + hz * v * dt * k;
+        const c = bodyCost(x, z, yaw, G.len * 0.92);
+        if (c === 0) { G.x = x; G.z = z; G.yaw = yaw; G.stuck = k ? 0 : (G.stuck || 0) + dt; return dist; }
+        if (c < now && (!best || c < best.c)) best = { c, x, z, yaw };
+      }
+    }
+    if (best) { G.x = best.x; G.z = best.z; G.yaw = best.yaw; G.stuck = 0; return dist; }
+    // tight spot: turn about the middle of the body instead of the snout
+    for (const extra of [0, side * 0.1, -side * 0.1]) {
+      const yaw = base + extra, [t0x, t0z] = tailDir(G.yaw), mx = G.x + t0x * G.len * 0.5, mz = G.z + t0z * G.len * 0.5;
+      const [t1x, t1z] = tailDir(yaw), x = mx - t1x * G.len * 0.5, z = mz - t1z * G.len * 0.5;
+      if (bodyCost(x, z, yaw, G.len * 0.92) <= now) { G.x = x; G.z = z; G.yaw = yaw; G.stuck = (G.stuck || 0) + dt * 0.3; return dist; }
+    }
+    if (now > 0) {                            // wedged and nothing helps: swim straight ahead out of it
+      const [hx, hz] = headDir(G.yaw), x = G.x + hx * speed * 0.5 * dt, z = G.z + hz * speed * 0.5 * dt;
+      if (!blocked(x, z)) { G.x = x; G.z = z; }
+    }
+    G.stuck = (G.stuck || 0) + dt;
+    if (G.stuck > 0.4) {                      // pick the open direction closest to the wanted one and wriggle that way
+      let pick = null;
+      for (let k = 0; k < 24; k++) {
+        const yaw = G.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.27, [hx, hz] = headDir(yaw);
+        if (bodyCost(G.x + hx * 0.03, G.z + hz * 0.03, yaw, G.len * 0.92) === 0) { if (!pick || Math.abs(angDiff(yaw, want)) < Math.abs(angDiff(pick, want))) pick = yaw; }
+      }
+      if (pick !== null) { G.escape = { yaw: pick, t: 0.8 }; G.stuck = 0; }
+    }
     return dist;
   }
   function chooseNext(G) {
-    const R = G.rnd, S = creatures.shrimp;
+    const R = Math.random, S = creatures.shrimp;
     const shrimpOut = S && S.out > 0.12 && (S.state === 'peek' || S.state === 'forage');
     G.t = 0;
     if (shrimpOut && R() < 0.35) { G.state = 'alarm'; G.dur = 0.7 + R() * 0.5; return; }
@@ -530,13 +621,36 @@
     if (G.state === 'rest') {
       // on guard: back to the spot by the entrance, then small turns of the head, pectorals fanning
       const far = Math.hypot(h.x - G.x, h.z - G.z);
-      if (far > 0.004) { steer(G, h.x, h.z, 0.05, 3.5, dt); beat = 0.35; lift = 0.004 * Math.min(1, far / 0.02); }
-      else {
-        G.x += (h.x - G.x) * Math.min(1, dt * 2); G.z += (h.z - G.z) * Math.min(1, dt * 2);
-        if (R() < dt * 0.25) G.yawGoal = h.yaw + (R() - 0.5) * 0.5;
-        G.yaw += angDiff(G.yawGoal ?? h.yaw, G.yaw) * Math.min(1, dt * 1.6); beat = 0.04;
-        if (G.t > G.dur) chooseNext(G);
+      if (far > 0.004 && !(G.stuck > 0.6 && far < 0.03)) {
+        if (far < 0.012 && Math.abs(angDiff(h.yaw, G.yaw)) < 0.3) { G.x += (h.x - G.x) * Math.min(1, dt * 3); G.z += (h.z - G.z) * Math.min(1, dt * 3); }
+        else { G.state = 'return'; G.t = 0; G.stage = 0; }
       }
+      else {
+        if (far <= 0.004) { G.x += (h.x - G.x) * Math.min(1, dt * 2); G.z += (h.z - G.z) * Math.min(1, dt * 2); }
+        if (R() < dt * 0.25) G.yawGoal = h.yaw + (R() - 0.5) * 0.5;
+        const ny = G.yaw + angDiff(G.yawGoal ?? h.yaw, G.yaw) * Math.min(1, dt * 1.6);
+        if (bodyFree(G.x, G.z, ny, G.len * 0.92)) G.yaw = ny; else G.yawGoal = h.yaw;
+        beat = 0.04;
+        if (G.t > G.dur) { G.stuck = 0; if (G.tempHome && Math.random() < 0.5) G.tempHome = null; chooseNext(G); }
+      }
+    } else if (G.state === 'return') {
+      // back to the guard spot: swim out in front of it, turn to face out there, then settle back tail first
+      const [hx0, hz0] = headDir(h.yaw), sx = h.x + hx0 * 0.035, sz = h.z + hz0 * 0.035;
+      if (G.stage === 0) {
+        const d = steer(G, sx, sz, 0.06, 4, dt); beat = 0.4; lift = 0.006;
+        if (d < 0.01) G.stage = 1;
+      } else {
+        const ny = G.yaw + THREE.MathUtils.clamp(angDiff(h.yaw, G.yaw), -2.5 * dt, 2.5 * dt);
+        let [tx, tz] = tailDir(G.yaw); tx = G.x + tx * G.len; tz = G.z + tz * G.len;
+        const [ex, ez] = h.tail, dd = Math.hypot(ex - tx, ez - tz), st = Math.min(dd, 0.05 * dt);
+        if (dd > 1e-5) { tx += (ex - tx) / dd * st; tz += (ez - tz) / dd * st; }
+        const [ux, uz] = tailDir(ny), nx = tx - ux * G.len, nz = tz - uz * G.len;
+        if (bodyCost(nx, nz, ny, G.len * 0.92) <= bodyCost(G.x, G.z, G.yaw, G.len * 0.92)) { G.x = nx; G.z = nz; G.yaw = ny; G.stuck = 0; }
+        else G.stuck = (G.stuck || 0) + dt;
+        beat = 0.25; pecOpen = 0.5; lift = 0.004;
+        if (dd < 0.004 && Math.abs(angDiff(h.yaw, G.yaw)) < 0.08) { G.state = 'rest'; G.t = 0; G.dur = 3 + R() * 5; }
+      }
+      if (G.t > 10 || G.stuck > 1.5) { G.state = 'rest'; G.t = 0; G.dur = 2; G.stuck = 0; G.tempHome = { x: G.x, z: G.z, yaw: G.yaw, tail: tailDir(G.yaw).map((v, i) => (i ? G.z : G.x) + v * G.len) }; }
     } else if (G.state === 'alarm') {
       // the shrimp keeps an antenna on the goby's tail; a fast shiver of the tail fin tells it to get back inside
       flick = 1; beat = 0.05; pecOpen = 0.5; pitchGoal = -0.05;
@@ -545,12 +659,12 @@
     } else if (G.state === 'hover') {
       const s = Math.min(G.t / G.dur, 1);
       lift = G.hoverH * Math.sin(Math.PI * s); beat = 0.22; pecOpen = 0.55 + 0.25 * Math.sin(t * 6.5); flutter = 0.1; pitchGoal = -0.12 * Math.sin(Math.PI * s);
-      G.yaw += angDiff(h.yaw + 0.3 * Math.sin(t * 0.8), G.yaw) * Math.min(1, dt * 1.2);
+      { const ny = G.yaw + angDiff(h.yaw + 0.3 * Math.sin(t * 0.8), G.yaw) * Math.min(1, dt * 1.2); if (bodyFree(G.x, G.z, ny, G.len * 0.92)) G.yaw = ny; }
       if (s >= 1) { G.state = 'rest'; G.t = 0; G.dur = 3 + R() * 5; }
     } else if (G.state === 'dart') {
       const d = steer(G, G.to.x, G.to.z, 0.16, 9, dt);
       lift = 0.012; beat = 0.9; pecOpen = 0.05; pitchGoal = -0.12;
-      if (d < 0.006 || G.t > 2.5) { G.state = 'pick'; G.t = 0; G.dur = 0.6 + R() * 0.8; }
+      if (d < 0.006 || G.t > 2.5 || G.stuck > 0.5) { G.state = 'pick'; G.t = 0; G.dur = 0.6 + R() * 0.8; }
     } else if (G.state === 'pick') {
       const s = Math.min(G.t / G.dur, 1); lift = 0.012 + 0.004 * Math.sin(s * Math.PI * 3); beat = 0.25; pecOpen = 0.6; pitchGoal = -0.2;
       if (s >= 1) { G.state = 'rest'; G.t = 0; G.dur = 3 + R() * 5; }
@@ -559,31 +673,52 @@
       const w = G.wp[0];
       const d = steer(G, w.x, w.z, 0.045, 2.6, dt);
       lift = G.lift0; beat = 0.45; pecOpen = 0.3 + 0.15 * Math.sin(t * 4); flutter = 0.08; pitchGoal = -0.05;
-      if (d < 0.012) G.wp.shift();
+      if (d < 0.012 || G.stuck > 0.5) { G.wp.shift(); G.stuck = 0; }
       if (!G.wp.length || G.t > 25) { G.state = 'rest'; G.t = 0; G.dur = 3 + R() * 5; }
     } else if (G.state === 'dive') {
-      // swims to the entrance, then slides in head first
-      const d = steer(G, burrowE.x, burrowE.z, 0.12, 10, dt); beat = 0.7; pecOpen = 0.05; lift = 0.004;
-      if (d < 0.01) { G.state = 'sink'; G.t = 0; G.dur = 0.8; G.from = { x: G.x, z: G.z }; }
+      // retreat tail first (as watchman gobies do): the tail tip slides to the mouth while the head swings round to face out
+      const ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out), out = headYaw(ox, oz);
+      const ny = G.yaw + THREE.MathUtils.clamp(angDiff(out, G.yaw), -3 * dt, 3 * dt);
+      let [tx, tz] = tailDir(G.yaw); tx = G.x + tx * G.len; tz = G.z + tz * G.len;            // current tail tip
+      const ex = burrowE.x, ez = burrowE.z, dd = Math.hypot(ex - tx, ez - tz), st = Math.min(dd, 0.09 * dt);
+      if (dd > 1e-5) { tx += (ex - tx) / dd * st; tz += (ez - tz) / dd * st; }
+      const [ux, uz] = tailDir(ny), hx = tx - ux * G.len, hz = tz - uz * G.len;
+      if (bodyCost(hx, hz, ny, G.len * 0.92) <= bodyCost(G.x, G.z, G.yaw, G.len * 0.92)) { G.x = hx; G.z = hz; G.yaw = ny; G.stuck = 0; } else G.stuck = (G.stuck || 0) + dt;
+      beat = 0.6; pecOpen = 0.5; lift = 0.004;
+      if (dd < 0.005 && Math.abs(angDiff(out, G.yaw)) < 0.12) { G.state = 'sink'; G.t = 0; G.dur = 0.9; }
+      else if (G.stuck > 1.5 || G.t > 8) { G.state = 'rest'; G.t = 0; G.dur = 2; G.stuck = 0; }
     } else if (G.state === 'sink') {
-      const s = Math.min(G.t / G.dur, 1), p = ease(s), ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out);
-      G.yaw += angDiff(headYaw(-ox, -oz), G.yaw) * Math.min(1, dt * 10);
-      G.x = G.from.x - ox * 0.05 * p; G.z = G.from.z - oz * 0.05 * p;
-      lift = -0.035 * p; beat = 0.8; pecOpen = 0.02; pitchGoal = 0.45 * p; inBurrow = true;
-      if (s >= 1) { G.state = 'inside'; G.t = 0; G.dur = 3 + R() * 5; G.hidden = true; }
-    } else if (G.state === 'inside') {
-      lift = -0.035; pitchGoal = 0.45; inBurrow = true;
-      if (G.t > G.dur) { G.state = 'emerge'; G.t = 0; G.dur = 1.1; G.hidden = false; }
-    } else if (G.state === 'emerge') {
-      // comes back out head first
-      const s = Math.min(G.t / G.dur, 1), p = ease(s), ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out);
+      // backs down the tunnel; whatever is below the sand is hidden by the sand itself
+      const s2 = Math.min(G.t / G.dur, 1), p = ease(s2), ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out);
       G.yaw = headYaw(ox, oz);
-      G.x = burrowE.x - ox * 0.03 + ox * 0.045 * p; G.z = burrowE.z - oz * 0.03 + oz * 0.045 * p;
-      lift = -0.035 * (1 - p); beat = 0.5; pecOpen = 0.3; pitchGoal = -0.35 * (1 - p); inBurrow = true;
-      if (s >= 1) { G.state = 'rest'; G.t = 0; G.dur = 4 + R() * 5; }
+      G.tunnel = G.len + (-0.02 - G.len) * p;                                        // head position along the axis
+      G.x = burrowE.x + ox * G.tunnel; G.z = burrowE.z + oz * G.tunnel;
+      beat = 0.8; pecOpen = 0.4; inBurrow = true;
+      if (s2 >= 1) { G.state = 'inside'; G.t = 0; G.dur = 3 + R() * 5; G.hidden = true; }
+    } else if (G.state === 'inside') {
+      inBurrow = true;
+      if (G.t > G.dur) { G.tempHome = null; G.state = 'emerge'; G.t = 0; G.dur = 1.6; G.hidden = false; G.tunnel = -0.02; }
+    } else if (G.state === 'emerge') {
+      // gobies turn round inside and come out head first: the head leads up the tunnel
+      const s2 = Math.min(G.t / G.dur, 1), p = ease(s2), ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out);
+      G.yaw = headYaw(ox, oz);
+      G.tunnel = -0.02 + (G.len + 0.024) * p;                                       // until the tail is out of the mouth
+      G.x = burrowE.x + ox * G.tunnel; G.z = burrowE.z + oz * G.tunnel;
+      beat = 0.5; pecOpen = 0.3; inBurrow = true;
+      if (s2 >= 1) { G.state = 'rest'; G.t = 0; G.dur = 4 + R() * 5; G.tunnel = null; G.pitch = 0; G.y = gobyRestY(G, G.x, G.z); }
     }
-    const yRest = inBurrow ? ground(burrowE.x, burrowE.z) - G.minY : gobyRestY(G, G.x, G.z);
-    G.y += (yRest + lift - G.y) * Math.min(1, dt * (G.state === 'rest' ? 5 : 12));
+    if (inBurrow) {
+      // head height and pitch from the tunnel line: sand outside the mouth, a 37 degree slope inside
+      const ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out), gy = ground(burrowE.x, burrowE.z);
+      const lineY = a => a >= 0 ? ground(burrowE.x + ox * a, burrowE.z + oz * a) : gy + a * 0.75;
+      const aT = G.tunnel - G.len;                                                   // facing out: the tail is down the tunnel
+      const yH = lineY(G.tunnel), yT = lineY(aT), yM = Math.max(lineY(G.tunnel - G.len * 0.5), (yH + yT) / 2);
+      pitchGoal = Math.atan2(yT - yH, G.len);
+      lift = Math.max(yH, yM - (yT - yH) * 0.0) - G.minY * 0.9;
+      G.pitch = pitchGoal;
+    }
+    if (inBurrow) G.y = lift;
+    else { const yr = gobyRestY(G, G.x, G.z); G.y += (yr + lift - G.y) * Math.min(1, dt * (G.state === 'rest' ? 5 : 12)); G.y = Math.max(G.y, yr - 0.0008); }
     G.pitch += (pitchGoal - G.pitch) * Math.min(1, dt * 6);
     // the body trails the head through turns (yaw rate -> bend toward the outside)
     const rate = dt > 0 ? angDiff(G.yaw, G.lastYaw) / dt : 0; G.lastYaw = G.yaw;
@@ -908,7 +1043,8 @@
   }
   window.__aquarium = {
     setView, scene, get surface() { return surface; }, get rays() { return rays; }, get specks() { return specks; }, get creatures() { return creatures; }, burrow: () => burrowE, ground,
-    pause(on) { paused = on; }, watch: startWatching,
+    pause(on) { paused = on; }, watch: startWatching, rockMesh: () => editables.get('rock').mesh, blocked, home: () => gobyHome(creatures.goby), bodyCost,
+    tick(n) { for (let k = 0; k < n; k++) step(1 / 30); },
     cam(p, tgt) { camera.position.set(...p); controls.target.set(...tgt); controls.update(); },
     advance(sec) { for (let k = 0; k < Math.round(sec * 30); k++) step(1 / 30); followWatched(); controls.update(); if (STD && surface) renderWaterPasses(); renderer.render(scene, camera); },
     force(key, state, extra) { const C = creatures[key]; Object.assign(C, { state, t: 0 }, extra || {}); },

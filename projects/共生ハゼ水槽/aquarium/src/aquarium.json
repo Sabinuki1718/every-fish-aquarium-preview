@@ -24,7 +24,7 @@
  "shrimp": {"id": "shrimp", "model": "shrimp", "length_m": 0.055, "peek_ry": 0.9599,
   "behaviour": "mostly inside the burrow; now and then shows its head and claws at the entrance, pushes out a little sand, and backs in again (user: 'エビは巣穴に出たり入ったり、少し顔を出す程度')"},
  "info": {
-  "goby": ["ハチマキダテハゼ", "Amblyeleotris diagonalis", "白い体に斜めの褐色帯が5本並ぶダテハゼの仲間。サンゴ礁の砂地でテッポウエビ類が掘った巣穴に同居し、入口で見張りをする。驚くと頭から巣穴へ飛び込む。"],
+  "goby": ["ハチマキダテハゼ", "Amblyeleotris diagonalis", "白い体に斜めの褐色帯が5本並ぶダテハゼの仲間。サンゴ礁の砂地でテッポウエビ類が掘った巣穴に同居し、入口で見張りをする。驚くと巣穴へ逃げ込む。"],
   "shrimp": ["ニシキテッポウエビ", "Alpheus bellulus", "白地に赤褐色の網目模様のテッポウエビ。ハゼと同じ巣穴にすみ、穴を掘って砂を外へ押し出す。目がよく見えないため、外ではハゼに触角で触れて危険を知る。"]
  }
 }

@@ -64,7 +64,7 @@
           "file": "species/amblyeleotris-diagonalis/research.md"
         },
         "model": {
-          "status": "waiting_approval",
+          "status": "approved",
           "version": 8,
           "route": "external",
           "source": {
@@ -86,7 +86,9 @@
               "main": "OK"
             },
             "record": "species/amblyeleotris-diagonalis/reviews.md"
-          }
+          },
+          "approved_at": "2026-11-30",
+          "approval_quote": "ハゼ、エビOK"
         }
       }
     },
@@ -102,7 +104,7 @@
           "file": "species/alpheus-bellulus/research.md"
         },
         "model": {
-          "status": "waiting_approval",
+          "status": "approved",
           "version": 4,
           "route": "external",
           "source": {
@@ -124,7 +126,9 @@
               "main": "OK"
             },
             "record": "species/alpheus-bellulus/reviews.md"
-          }
+          },
+          "approved_at": "2026-11-30",
+          "approval_quote": "ハゼ、エビOK"
         }
       }
     }
@@ -236,6 +240,13 @@
       "stage": "props",
       "event": "received",
       "note": "トサカ＋ライブロック軽量版を受領。ウミトサカの再現が不十分との指摘"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "event": "approved",
+      "quote": "ハゼ、エビOK",
+      "note": "ハゼv8・エビv4を承認"
     }
   ]
 }

@@ -153,7 +153,7 @@
     }
   ],
   "layout": {
-    "status": "waiting_approval",
+    "status": "approved",
     "version": 3,
     "files": [
       "layout/v3/layout-v3.png",
@@ -173,10 +173,24 @@
     "source_db": {
       "doc": "layout/current",
       "version": 44
-    }
+    },
+    "approved_at": "2026-11-30",
+    "approval_quote": "OK"
   },
   "aquarium": {
-    "status": "not_started"
+    "status": "done",
+    "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
+    "version": 1,
+    "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
+    "files": [
+      "aquarium/index.html",
+      "aquarium/aquarium-offline.html",
+      "aquarium/src/app.js",
+      "aquarium/src/page.html",
+      "aquarium/src/aquarium.json",
+      "aquarium/build_aquarium.py"
+    ],
+    "checked": "PC幅（標準）とPixel 7模擬（軽量）をソフトウェアGPUで表示確認。実機スマホ未確認"
   },
   "history": [
     {
@@ -323,6 +337,19 @@
       "event": "proposed",
       "version": 3,
       "note": "配置図での調整『こんな感じで』『巣穴はライブロックの下』を反映"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "approved",
+      "version": 3,
+      "quote": "OK"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "published",
+      "version": 1
     }
   ]
 }

@@ -58,25 +58,27 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 2,
+          "version": 3,
           "route": "external",
           "source": {
             "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
             "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
           },
           "files": [
-            "species/amblyeleotris-diagonalis/model/v2/amblyeleotris-diagonalis-v2.glb"
+            "species/amblyeleotris-diagonalis/model/v3/amblyeleotris-diagonalis-v3.glb"
           ],
-          "sha256": "c8f74b41f2da8eca3037c21f8844ef8fd739b75bffdcb466b189ccc7346833b2",
-          "preview": "species/amblyeleotris-diagonalis/model/v2/web/preview-offline.html",
+          "sha256": "9fe365ffe1a7e9d250ad790a3e2d075d0d82f426c14178626875ddaac0451354",
+          "preview": "species/amblyeleotris-diagonalis/model/v3/web/preview.html",
+          "preview_url": "https://claude.ai/artifact/2zpFJ8sPYG7DjjPMQjR2wi",
           "review": {
-            "version": 2,
+            "version": 3,
             "mode": "main_only",
+            "reason": "ユーザーが明示した部分修正",
             "status": "passed",
-            "record": "species/amblyeleotris-diagonalis/reviews.md",
             "verdicts": {
               "main": "OK"
-            }
+            },
+            "record": "species/amblyeleotris-diagonalis/reviews.md"
           }
         }
       }
@@ -113,7 +115,8 @@
             "verdicts": {
               "main": "OK"
             }
-          }
+          },
+          "preview_url": "https://claude.ai/artifact/RkZL5nzjgXQePjt1H9dfTq"
         }
       }
     }
@@ -157,6 +160,19 @@
       "stage": "props",
       "event": "received",
       "note": "クサビライシ軽量版（4.3MB）を受領"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "ユーザー：婚姻色を無理に再現しているように見える。通常色でよい"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "event": "preview_published",
+      "note": "offline HTMLが開けないとの報告。Artifactで公開"
     }
   ]
 }

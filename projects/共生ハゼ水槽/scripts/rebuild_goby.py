@@ -79,7 +79,7 @@ def fin_tex(col,ray,alpha0,alpha1,nrays,edge=None):
     A[-4:,:,3]*=0.5
     return Image.fromarray(np.clip(A,0,255).astype(np.uint8),'RGBA')
 pect=fin_tex((235,240,240),(255,255,255),0.16,0.10,17)
-pelv=fin_tex((248,160,100),(255,215,175),0.88,0.62,6)
+pelv=fin_tex((246,178,134),(255,228,205),0.88,0.62,6)
 # atlas: left half pectoral, right half pelvic
 atlas=Image.new('RGBA',(512,512));atlas.paste(pect,(0,0));atlas.paste(pelv,(256,0))
 atlas.save(texdir+'/goby_fins.png')

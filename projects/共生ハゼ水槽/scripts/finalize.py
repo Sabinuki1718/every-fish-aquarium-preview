@@ -60,7 +60,7 @@ if __name__=='__main__':
         f=prims[1];uv=f['UV'].copy();isp=uv[:,0]<0.5
         uv[:,1]=(W+uv[:,1]*(W//4))/H
         # split fins into pectoral / pelvic by uv.x
-        for nm,sel,op in (('pectoral_fins',True,0.32),('pelvic_fins',False,0.9)):
+        for nm,sel,op in (('pectoral_fins',True,0.32),('pelvic_fins',False,0.8)):
             vm=(isp==sel);tri=f['I'][vm[f['I']].all(1)];used=np.unique(tri);rm=-np.ones(len(uv),int);rm[used]=np.arange(len(used))
             parts.append(dict(name=nm,P=(orient(f['P'][used],1)[0]-c)*s,N=orient(f['N'][used],1)[0],UV=uv[used],I=rm[tri],opacity=op))
         write(dst,parts,atlas,{'name':'amblyeleotris-diagonalis','extras':{'species':'Amblyeleotris diagonalis','name_ja':'ハチマキダテハゼ','total_length_m':length}})

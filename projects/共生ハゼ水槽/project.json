@@ -38,14 +38,20 @@
           "name": "トサカカリバブライブロック.glb",
           "drive_id": "1cNmXdVdnGyy6Cf54vQUkVOcbXGIsCmDQ",
           "size_bytes": 146980992,
-          "status": "received_needs_fix",
+          "status": "fixed",
           "local": "props/tosaka-livrock/tripo-light.glb",
           "size_bytes_light": 5388260,
-          "inspection": "頂点20,236。ライブロック（紫の石灰藻）とスタポ/マメスナ様の群体は概ね再現。左のウミトサカは枝分かれが潰れて塊状になっている（ユーザー指摘）"
+          "inspection": "頂点20,236。ライブロック（紫の石灰藻）とスタポ/マメスナ様の群体は概ね再現。左のウミトサカは枝分かれが潰れて塊状になっている（ユーザー指摘）",
+          "version": 2,
+          "local_v2": "props/tosaka-livrock/v2/tosaka-livrock-v2.glb",
+          "fix": "塊状のウミトサカを切除し、プログラムで枝分かれ形を作り直して同じ位置に接続（scripts/soft_coral.py, make_rock.py）"
         }
       ],
       "note": "Driveコネクタはbase64を会話へ返すため大容量は取得不可。直接ダウンロードのホストは環境で遮断。軽量版の再書き出し等を相談中"
-    }
+    },
+    "tank": "30cmキューブ",
+    "tank_quote": "30cmキューブ水槽",
+    "layout_quote": "ライブロックの下にエビとハゼが巣をつくっている感じで、エビはあまり出てきません／ライブロックから少し離して、空白の底面にクサビライシを1つ配置してください"
   },
   "species": [
     {
@@ -134,7 +140,13 @@
     }
   ],
   "layout": {
-    "status": "not_started"
+    "status": "waiting_approval",
+    "version": 1,
+    "files": [
+      "layout/v1/layout-v1.png",
+      "layout/v1/layout.json",
+      "layout/v1/layout-plan.md"
+    ]
   },
   "aquarium": {
     "status": "not_started"
@@ -247,6 +259,18 @@
       "event": "approved",
       "quote": "ハゼ、エビOK",
       "note": "ハゼv8・エビv4を承認"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "props",
+      "event": "fixed",
+      "note": "ユーザー『トサカ作り直してください』→ウミトサカを作り直し"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 1
     }
   ]
 }

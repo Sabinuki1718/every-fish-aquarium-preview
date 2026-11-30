@@ -1,0 +1,173 @@
+<title>共生ハゼ水槽 配置図</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: the square tank plan fills the left; controls sit beside it (below on phones). */
+:root{
+  --bg:#eef2f3; --panel:#ffffff; --ink:#1d2a33; --ink-soft:#5a6b76; --line:#cdd7dc;
+  --accent:#1f6f9e; --accent-soft:#d7e9f3; --glass:#7fb4d1; --sel:#f0a43a;
+  --body:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121a20;--panel:#1b252d;--ink:#e3e9ec;--ink-soft:#9fb0ba;--line:#33424c;--accent:#7cc0e6;--accent-soft:#1f3443;--glass:#4f86a5;--sel:#f3b65c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a20;--panel:#1b252d;--ink:#e3e9ec;--ink-soft:#9fb0ba;--line:#33424c;--accent:#7cc0e6;--accent-soft:#1f3443;--glass:#4f86a5;--sel:#f3b65c;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+h1{font-size:20px;margin:0 0 4px;text-wrap:balance}
+.sub{margin:0 0 12px;color:var(--ink-soft);font-size:13px;line-height:1.6}
+.wrap{display:grid;grid-template-columns:minmax(0,640px) minmax(0,300px);gap:16px;align-items:start}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.plan{position:relative;min-width:0}
+.side-label{font-size:12px;color:var(--ink-soft);text-align:center;letter-spacing:.06em}
+.tank{position:relative;width:100%;aspect-ratio:1/1;max-width:100%;border:3px solid var(--glass);border-radius:4px;background:url(img/sand.jpg) center/cover;overflow:hidden;touch-action:none;user-select:none}
+.grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,rgba(0,0,0,.08) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.08) 1px,transparent 1px);background-size:calc(100%/6) calc(100%/6)}
+.item{position:absolute;left:0;top:0;transform-origin:center;cursor:grab}
+.item img{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.item.burrow{border-radius:50%;background:radial-gradient(circle,#1a120c 0 45%,rgba(120,100,80,.5) 46% 70%,transparent 71%)}
+.item.sel{outline:2px dashed var(--sel);outline-offset:3px}
+.handle{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--sel);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:alias;touch-action:none;z-index:50}
+.stalk{position:absolute;width:2px;background:var(--sel);transform-origin:top center;pointer-events:none;z-index:49}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px;min-width:0}
+.panel h2{font-size:14px;margin:0}
+.list{display:grid;gap:4px}
+.list button{text-align:left}
+button{font:500 14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.num{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-soft)}
+input[type=range]{width:100%}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5}
+.status{font-size:12px;color:var(--ink-soft);min-height:1.5em}
+</style>
+<h1>共生ハゼ水槽 配置図（上から）</h1>
+<p class="sub">30 cm キューブ水槽を真上から見た図です。マス目は 5 cm。パーツをドラッグで移動、オレンジの丸をドラッグで回転できます。変更は自動で保存され、Claude が読み取って 3D に反映します。</p>
+<div class="wrap">
+  <div class="plan">
+    <div class="side-label">奥（背面ガラス）</div>
+    <div class="tank" id="tank"><div class="grid"></div></div>
+    <div class="side-label">正面ガラス（手前）</div>
+  </div>
+  <div class="panel">
+    <h2>パーツ</h2>
+    <div class="list" id="list"></div>
+    <div>
+      <div class="row"><strong id="selName">パーツを選んでください</strong></div>
+      <div class="num" id="selPos"></div>
+    </div>
+    <div>
+      <label for="angle" class="num">向き <span id="angleVal">0°</span></label>
+      <input type="range" id="angle" min="-180" max="180" step="1" value="0" disabled>
+      <div class="row"><button type="button" id="rotL" disabled>左に15°</button><button type="button" id="rotR" disabled>右に15°</button></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="group" checked> 岩に付いたサンゴ、巣穴のハゼとエビをまとめて動かす</label>
+    <div class="row"><button type="button" id="reset">案 v2 の配置に戻す</button></div>
+    <div class="status" id="status" role="status"></div>
+  </div>
+</div>
+<script>
+// ---- data ----------------------------------------------------------------
+const TANK=0.30; // m
+const SPR={rock:[0.21,0.1475],softcoral:[0.11,0.0938],bubble:[0.04,0.0398],kusabi:[0.085,0.0907],goby:[0.10,0.020],shrimp:[0.055,0.0317]};
+const ITEMS=[ // id, label, sprite, scale (relative to sprite size), z-order
+ {id:'rock',label:'ライブロック',img:'rock',s:1,zi:2},
+ {id:'softcoral',label:'ウミトサカ',img:'softcoral',s:1,zi:5},
+ {id:'bubble1',label:'バブルディスク 1',img:'bubble',s:1,zi:4},
+ {id:'bubble2',label:'バブルディスク 2',img:'bubble',s:0.8,zi:4},
+ {id:'bubble3',label:'バブルディスク 3',img:'bubble',s:0.7,zi:4},
+ {id:'kusabi',label:'クサビライシ',img:'kusabi',s:1,zi:2},
+ {id:'burrow',label:'巣穴',img:null,s:1,zi:1,size:[0.034,0.034]},
+ {id:'shrimp',label:'ニシキテッポウエビ',img:'shrimp',s:1,zi:6},
+ {id:'goby',label:'ハチマキダテハゼ',img:'goby',s:1,zi:7},
+];
+// approved layout v2 (x,z in m; +z = front; ry in radians, three.js convention)
+const DEFAULT={rock:{x:-0.025,z:-0.06,ry:0},softcoral:{x:-0.085,z:-0.07,ry:0},bubble1:{x:0.01,z:-0.05,ry:0.4},bubble2:{x:0.045,z:-0.035,ry:1.3},bubble3:{x:-0.02,z:-0.02,ry:2.1},kusabi:{x:-0.085,z:0.085,ry:0},burrow:{x:0.05,z:0.0,ry:0},shrimp:{x:0.045,z:0.008,ry:1.75},goby:{x:0.07,z:0.055,ry:2.45}};
+const GROUPS={rock:['softcoral','bubble1','bubble2','bubble3'],burrow:['goby','shrimp']};
+let state=JSON.parse(JSON.stringify(DEFAULT));
+let sel=null;
+// ---- elements ------------------------------------------------------------
+const tank=document.getElementById('tank'),list=document.getElementById('list');
+const els={};
+for(const it of ITEMS){
+  const d=document.createElement('div');d.className='item'+(it.img?'':' burrow');d.dataset.id=it.id;d.style.zIndex=it.zi;
+  if(it.img){const im=document.createElement('img');im.src='img/'+it.img+'.webp';im.alt=it.label;d.appendChild(im);}
+  d.title=it.label;tank.appendChild(d);els[it.id]=d;
+  const b=document.createElement('button');b.type='button';b.textContent=it.label;b.dataset.id=it.id;b.setAttribute('aria-pressed','false');b.onclick=()=>select(it.id);list.appendChild(b);
+}
+const stalk=document.createElement('div');stalk.className='stalk';stalk.hidden=true;tank.appendChild(stalk);
+const handle=document.createElement('div');handle.className='handle';handle.hidden=true;handle.setAttribute('aria-label','回転');tank.appendChild(handle);
+const angle=document.getElementById('angle'),angleVal=document.getElementById('angleVal');
+const status=document.getElementById('status');
+// ---- geometry ------------------------------------------------------------
+const px=()=>tank.clientWidth/TANK;
+function sizeOf(it){const [w,d]=it.size||SPR[it.img];return [w*it.s,d*it.s];}
+function deg(ry){let a=-ry*180/Math.PI;a=((a+180)%360+360)%360-180;return Math.round(a);}
+function render(){
+  const k=px();
+  for(const it of ITEMS){const p=state[it.id],e=els[it.id],[w,d]=sizeOf(it);
+    e.style.width=w*k+'px';e.style.height=d*k+'px';
+    e.style.transform=`translate(${(p.x+TANK/2)*k-w*k/2}px,${(p.z+TANK/2)*k-d*k/2}px) rotate(${deg(p.ry)}deg)`;
+    e.classList.toggle('sel',sel===it.id);}
+  for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.id===sel));
+  const on=!!sel;handle.hidden=stalk.hidden=!on;angle.disabled=!on;rotL.disabled=!on;rotR.disabled=!on;
+  if(on){const it=ITEMS.find(i=>i.id===sel),p=state[sel],[w,d]=sizeOf(it);
+    const cx=(p.x+TANK/2)*k,cy=(p.z+TANK/2)*k,a=deg(p.ry)*Math.PI/180,T=tank.clientWidth,sx=Math.sin(a),sy=-Math.cos(a);
+    let r=Math.max(w,d)*k/2+22;const lim=[sx>0?(T-14-cx)/sx:sx<0?(14-cx)/sx:1e9,sy>0?(T-14-cy)/sy:sy<0?(14-cy)/sy:1e9];r=Math.max(24,Math.min(r,...lim));
+    const hx=cx+Math.sin(a)*r,hy=cy-Math.cos(a)*r;
+    handle.style.left=hx-11+'px';handle.style.top=hy-11+'px';
+    stalk.style.left=cx-1+'px';stalk.style.top=cy+'px';stalk.style.height=r+'px';stalk.style.transform=`rotate(${deg(p.ry)+180}deg)`;
+    document.getElementById('selName').textContent=it.label;
+    document.getElementById('selPos').textContent=`左右 ${(p.x*100).toFixed(1)} cm ／ 前後 ${(p.z*100).toFixed(1)} cm（中心から）`;
+    angle.value=deg(p.ry);angleVal.textContent=deg(p.ry)+'°';
+  }else{document.getElementById('selName').textContent='パーツを選んでください';document.getElementById('selPos').textContent='';}
+}
+function select(id){sel=id;render();}
+const clamp=v=>Math.max(-TANK/2,Math.min(TANK/2,v));
+function moveBy(id,dx,dz){const g=document.getElementById('group').checked&&GROUPS[id]?[id,...GROUPS[id]]:[id];
+  for(const k of g){state[k].x=clamp(state[k].x+dx);state[k].z=clamp(state[k].z+dz);}}
+function rotateBy(id,da){const c=state[id];const g=document.getElementById('group').checked&&GROUPS[id]?GROUPS[id]:[];
+  c.ry+=da;const cs=Math.cos(-da),sn=Math.sin(-da);
+  for(const k of g){const p=state[k],dx=p.x-c.x,dz=p.z-c.z;p.x=clamp(c.x+dx*cs-dz*sn);p.z=clamp(c.z+dx*sn+dz*cs);p.ry+=da;}}
+// ---- pointer -------------------------------------------------------------
+let drag=null;
+tank.addEventListener('pointerdown',e=>{
+  if(e.target===handle){drag={mode:'rot'};handle.setPointerCapture(e.pointerId);e.preventDefault();return;}
+  const it=e.target.closest('.item');if(!it){sel=null;render();return;}
+  select(it.dataset.id);drag={mode:'move',id:it.dataset.id,lx:e.clientX,ly:e.clientY};tank.setPointerCapture(e.pointerId);e.preventDefault();});
+tank.addEventListener('pointermove',e=>{if(!drag)return;const k=px();
+  if(drag.mode==='move'){moveBy(drag.id,(e.clientX-drag.lx)/k,(e.clientY-drag.ly)/k);drag.lx=e.clientX;drag.ly=e.clientY;}
+  else{const r=tank.getBoundingClientRect(),p=state[sel];const cx=r.left+(p.x+TANK/2)*k,cy=r.top+(p.z+TANK/2)*k;
+    const a=Math.atan2(e.clientX-cx,-(e.clientY-cy));let target=-a;if(!e.shiftKey)target=Math.round(target/(Math.PI/36))*(Math.PI/36);rotateBy(sel,target-p.ry);}
+  render();});
+const end=()=>{if(drag){drag=null;scheduleSave();}};
+tank.addEventListener('pointerup',end);tank.addEventListener('pointercancel',end);
+angle.addEventListener('input',()=>{if(!sel)return;rotateBy(sel,-angle.value*Math.PI/180-state[sel].ry);render();scheduleSave();});
+const rotL=document.getElementById('rotL'),rotR=document.getElementById('rotR');
+rotL.onclick=()=>{rotateBy(sel,Math.PI/12);render();scheduleSave();};
+rotR.onclick=()=>{rotateBy(sel,-Math.PI/12);render();scheduleSave();};
+document.addEventListener('keydown',e=>{if(!sel||e.target.tagName==='INPUT')return;const st=0.005;
+  const m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];if(m){moveBy(sel,...m);render();scheduleSave();e.preventDefault();}});
+document.getElementById('reset').onclick=()=>{state=JSON.parse(JSON.stringify(DEFAULT));render();scheduleSave();status.textContent='案 v2 の配置に戻しました';};
+addEventListener('resize',render);
+// ---- persistence (shared db doc that Claude reads) ------------------------
+let db=null,saveT=null,ready=false;
+function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(save,600);}
+async function save(){
+  try{localStorage.setItem('goby-layout',JSON.stringify(state));}catch(e){}
+  if(!db){status.textContent='この画面では保存先に接続できません（この端末にだけ一時保存しました）';return;}
+  try{const out={};for(const [k,p] of Object.entries(state))out[k]={x:+p.x.toFixed(4),z:+p.z.toFixed(4),ry:+p.ry.toFixed(4)};
+    await db.doc('layout/current').set({items:out,units:'m',origin:'tank floor centre, +z front, ry radians (three.js)',savedAt:new Date().toISOString()});
+    status.textContent='保存しました';}
+  catch(e){status.textContent='保存できませんでした（編集権限がない可能性があります）';}
+}
+function apply(items){for(const k of Object.keys(DEFAULT))if(items&&items[k]&&isFinite(items[k].x))state[k]={x:+items[k].x,z:+items[k].z,ry:+items[k].ry||0};}
+try{const s=JSON.parse(localStorage.getItem('goby-layout')||'null');if(s)apply(s);}catch(e){}
+render();
+(async()=>{
+  try{db=window.claude?await claude.use('db'):null;}catch(e){db=null;}
+  if(!db){status.textContent='保存先に接続していません。配置はこの端末にだけ保存されます';return;}
+  const t=setTimeout(()=>{status.textContent='保存済みの配置を読み込めませんでした';},10000);
+  try{const snap=await db.doc('layout/current').get();clearTimeout(t);
+    const data=snap&&(typeof snap.data==='function'?snap.data():snap.data);
+    if(data&&data.items){apply(data.items);render();status.textContent='保存済みの配置を読み込みました';}
+    else status.textContent='案 v2 の配置を表示しています';}
+  catch(e){clearTimeout(t);status.textContent='保存済みの配置を読み込めませんでした';}
+})();
+</script>

@@ -49,7 +49,9 @@
       "name_ja": "ハチマキダテハゼ",
       "scientific_name": "Amblyeleotris diagonalis",
       "variant": "成魚（性別指定なし）",
-      "photos": [],
+      "photos": [
+        "species/amblyeleotris-diagonalis/photos/side-reference.jpg"
+      ],
       "reference_images_note": "ユーザーが会話内に胸鰭なし・胸鰭ありの参考画像を添付（ファイルとしては未保存）。胸鰭は透明、腹鰭はオレンジとの指摘",
       "stages": {
         "research": {
@@ -58,20 +60,20 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 4,
+          "version": 5,
           "route": "external",
           "source": {
             "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
             "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
           },
           "files": [
-            "species/amblyeleotris-diagonalis/model/v4/amblyeleotris-diagonalis-v4.glb"
+            "species/amblyeleotris-diagonalis/model/v5/amblyeleotris-diagonalis-v5.glb"
           ],
-          "sha256": "733361a994e63facace816c7c86e08830557418aa7dfa741eda93869655f2d8c",
-          "preview": "species/amblyeleotris-diagonalis/model/v4/web/preview.html",
+          "sha256": "5e006e7fe59ff600e7fb2e7d532b76a6294c03cd9f2257a0b525c87d283d4854",
+          "preview": "species/amblyeleotris-diagonalis/model/v5/web/preview.html",
           "preview_url": "https://claude.ai/artifact/2zpFJ8sPYG7DjjPMQjR2wi",
           "review": {
-            "version": 4,
+            "version": 5,
             "mode": "main_only",
             "reason": "ユーザーが明示した部分修正",
             "status": "passed",
@@ -96,20 +98,20 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 3,
+          "version": 4,
           "route": "external",
           "source": {
             "file": "species/alpheus-bellulus/model/external/tripo-original.glb",
             "sha256": "123afb2aea1c206e1136621267ce1c03044140569d7085ddbbe33fd364186313"
           },
           "files": [
-            "species/alpheus-bellulus/model/v3/alpheus-bellulus-v3.glb"
+            "species/alpheus-bellulus/model/v4/alpheus-bellulus-v4.glb"
           ],
-          "sha256": "5606543fbdd0c19d78d2871c56f38845718a72480283e10ebd7ca0742c7d7791",
-          "preview": "species/alpheus-bellulus/model/v3/web/preview.html",
+          "sha256": "c52f1acf14b1d3018e82e374894bb34eb51ad375b4de0216e4bcca852a708b7a",
+          "preview": "species/alpheus-bellulus/model/v4/web/preview.html",
           "preview_url": "https://claude.ai/artifact/RkZL5nzjgXQePjt1H9dfTq",
           "review": {
-            "version": 3,
+            "version": 4,
             "mode": "main_only",
             "reason": "ユーザーが明示した部分修正",
             "status": "passed",
@@ -188,6 +190,20 @@
       "species": "alpheus-bellulus",
       "event": "changes_requested",
       "note": "切除したツメの根本が残っている。完全に除去"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "腹鰭OK。胸鰭をもう少し下に。体側に胸鰭が描かれているので鰭なしの画像で修正"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "alpheus-bellulus",
+      "event": "changes_requested",
+      "note": "触角の長さ・太さが左右で違う。揃える"
     }
   ]
 }

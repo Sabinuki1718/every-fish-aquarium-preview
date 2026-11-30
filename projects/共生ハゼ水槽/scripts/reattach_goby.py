@@ -8,7 +8,7 @@ from holefill import boundary_loops
 from holefill2 import fill_flat
 from finalize import orient,write
 src,dst=sys.argv[1],sys.argv[2]
-cfg={'pect':dict(root=(0.058,0.745,0.016),ang=-74,op=0.42,rs=0.75),'pelv':dict(root=(0.024,0.740,-0.080),ang=-70,op=1.0,rs=1.0)}
+cfg={'pect':dict(root=(0.060,0.745,-0.008),ang=-74,op=0.42,rs=0.75,tilt=25),'pelv':dict(root=(0.024,0.740,-0.080),ang=-70,op=1.0,rs=1.0,tilt=0)}
 for a in sys.argv[3:]:
     k,v=a.split('=');part,key=k.split('.');cfg[part][key]=eval(v)
 j,P,UV,I,img=load(src);N=normals_of(src)
@@ -33,7 +33,11 @@ for nm,up in (('pect',True),('pelv',False)):
         def R(q):
             x,z=q[:,0],q[:,2];return np.stack([x*cs-z*sn,q[:,1],x*sn+z*cs],1)
         nr=np.array(cfg[nm]['root'],float);nr[0]*=sx
-        q=R(rel);q[:,[0,2]]*=cfg[nm]['rs'];Pv=q+nr;Nv=R(N[v])
+        q=R(rel);q[:,[0,2]]*=cfg[nm]['rs']
+        t=np.radians(cfg[nm]['tilt']);ct,st=np.cos(t),np.sin(t)
+        def Tl(a):  # rotate in the y-z plane: downward (-z) tilts toward backward (-y)
+            y,z=a[:,1].copy(),a[:,2].copy();a=a.copy();a[:,1]=y*ct+z*st;a[:,2]=-y*st+z*ct;return a
+        q=Tl(q);Pv=q+nr;Nv=Tl(R(N[v]))
         mp=-np.ones(len(P),int);mp[v]=np.arange(len(v))+off
         PP.append(Pv);NN.append(Nv);UU.append(UV[v]);II.append(mp[T]);off+=len(v)
     parts.append(dict(name={'pect':'pectoral_fins','pelv':'pelvic_fins'}[nm],P=np.concatenate(PP),N=np.concatenate(NN),UV=np.concatenate(UU),I=np.concatenate(II),opacity=cfg[nm]['op']))

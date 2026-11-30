@@ -32,7 +32,7 @@ def write(dst,parts,atlas,meta):
         accs.append(a);return len(accs)-1
     bio=io.BytesIO();atlas.convert('RGB').save(bio,'JPEG',quality=90);iv=add(bio.getvalue())
     for pt in parts:
-        m={'name':pt['name'],'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':[1,1,1,pt.get('opacity',1)],'metallicFactor':0,'roughnessFactor':0.8},'doubleSided':True}
+        m={'name':pt['name'],'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':list(pt.get('tint') or (1,1,1))+[pt.get('opacity',1)],'metallicFactor':0,'roughnessFactor':0.8},'doubleSided':True}
         if pt.get('opacity',1)<1:m['alphaMode']='BLEND'
         mats.append(m)
         pr={'attributes':{'POSITION':acc(pt['P'].astype(np.float32),'VEC3',5126,34962,True),'NORMAL':acc(pt['N'].astype(np.float32),'VEC3',5126,34962),'TEXCOORD_0':acc(pt['UV'].astype(np.float32),'VEC2',5126,34962)},'indices':acc(pt['I'].astype(np.uint32).ravel(),'SCALAR',5125,34963),'material':len(mats)-1}

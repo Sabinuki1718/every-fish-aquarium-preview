@@ -50,7 +50,8 @@
       "scientific_name": "Amblyeleotris diagonalis",
       "variant": "成魚（性別指定なし）",
       "photos": [
-        "species/amblyeleotris-diagonalis/photos/side-reference.jpg"
+        "species/amblyeleotris-diagonalis/photos/side-reference.jpg",
+        "species/amblyeleotris-diagonalis/photos/fin-attachment-reference.jpg"
       ],
       "reference_images_note": "ユーザーが会話内に胸鰭なし・胸鰭ありの参考画像を添付（ファイルとしては未保存）。胸鰭は透明、腹鰭はオレンジとの指摘",
       "stages": {
@@ -60,20 +61,20 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 5,
+          "version": 6,
           "route": "external",
           "source": {
             "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
             "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
           },
           "files": [
-            "species/amblyeleotris-diagonalis/model/v5/amblyeleotris-diagonalis-v5.glb"
+            "species/amblyeleotris-diagonalis/model/v6/amblyeleotris-diagonalis-v6.glb"
           ],
-          "sha256": "5e006e7fe59ff600e7fb2e7d532b76a6294c03cd9f2257a0b525c87d283d4854",
-          "preview": "species/amblyeleotris-diagonalis/model/v5/web/preview.html",
+          "sha256": "917f5d710b4be0fa273c047d577c7ae251e2fd6a3111d7c3adaf26b0509531a8",
+          "preview": "species/amblyeleotris-diagonalis/model/v6/web/preview.html",
           "preview_url": "https://claude.ai/artifact/2zpFJ8sPYG7DjjPMQjR2wi",
           "review": {
-            "version": 5,
+            "version": 6,
             "mode": "main_only",
             "reason": "ユーザーが明示した部分修正",
             "status": "passed",
@@ -204,6 +205,13 @@
       "species": "alpheus-bellulus",
       "event": "changes_requested",
       "note": "触角の長さ・太さが左右で違う。揃える"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "鰭のつき方の参考画像（6コマ）を受領。これを参考に胸鰭を接続。必要ならBlenderも可"
     }
   ]
 }

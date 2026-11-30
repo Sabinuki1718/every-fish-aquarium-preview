@@ -37,7 +37,11 @@
         {
           "name": "トサカカリバブライブロック.glb",
           "drive_id": "1cNmXdVdnGyy6Cf54vQUkVOcbXGIsCmDQ",
-          "size_bytes": 146980992
+          "size_bytes": 146980992,
+          "status": "received_needs_fix",
+          "local": "props/tosaka-livrock/tripo-light.glb",
+          "size_bytes_light": 5388260,
+          "inspection": "頂点20,236。ライブロック（紫の石灰藻）とスタポ/マメスナ様の群体は概ね再現。左のウミトサカは枝分かれが潰れて塊状になっている（ユーザー指摘）"
         }
       ],
       "note": "Driveコネクタはbase64を会話へ返すため大容量は取得不可。直接ダウンロードのホストは環境で遮断。軽量版の再書き出し等を相談中"
@@ -61,20 +65,20 @@
         },
         "model": {
           "status": "waiting_approval",
-          "version": 7,
+          "version": 8,
           "route": "external",
           "source": {
             "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
             "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
           },
           "files": [
-            "species/amblyeleotris-diagonalis/model/v7/amblyeleotris-diagonalis-v7.glb"
+            "species/amblyeleotris-diagonalis/model/v8/amblyeleotris-diagonalis-v8.glb"
           ],
-          "sha256": "adb34e50e85d9ca2cb9105f94e70da2fbe5e82938458679380d10545bdf72f9b",
-          "preview": "species/amblyeleotris-diagonalis/model/v7/web/preview.html",
+          "sha256": "86066b9056f0dc1b4c7e6dfe98cce8b0d7ae3d41713611e2b6c74c9683744a08",
+          "preview": "species/amblyeleotris-diagonalis/model/v8/web/preview.html",
           "preview_url": "https://claude.ai/artifact/2zpFJ8sPYG7DjjPMQjR2wi",
           "review": {
-            "version": 7,
+            "version": 8,
             "mode": "main_only",
             "reason": "ユーザーが明示した部分修正",
             "status": "passed",
@@ -219,6 +223,19 @@
       "species": "amblyeleotris-diagonalis",
       "event": "changes_requested",
       "note": "v6に『いい感じです』。胸鰭は透明化"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "鰓蓋上に旧胸鰭の基部が残っている。切除"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "props",
+      "event": "received",
+      "note": "トサカ＋ライブロック軽量版を受領。ウミトサカの再現が不十分との指摘"
     }
   ]
 }

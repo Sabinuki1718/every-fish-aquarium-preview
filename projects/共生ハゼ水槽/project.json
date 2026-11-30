@@ -45,9 +45,21 @@
           "version": 2,
           "local_v2": "props/tosaka-livrock/v2/tosaka-livrock-v2.glb",
           "fix": "塊状のウミトサカを切除し、プログラムで枝分かれ形を作り直して同じ位置に接続（scripts/soft_coral.py, make_rock.py）"
+        },
+        {
+          "name": "ライブロック（単体）",
+          "local": "props/livrock/tripo.glb"
+        },
+        {
+          "name": "ウミトサカ（単体）",
+          "local": "props/softcoral/tripo.glb"
+        },
+        {
+          "name": "バブルディスク（単体）",
+          "local": "props/bubbledisc/tripo.glb"
         }
       ],
-      "note": "Driveコネクタはbase64を会話へ返すため大容量は取得不可。直接ダウンロードのホストは環境で遮断。軽量版の再書き出し等を相談中"
+      "note": "v1の一体型ライブロックは品質に難があり、ユーザーの判断でパーツ別に作り直し"
     },
     "tank": "30cmキューブ",
     "tank_quote": "30cmキューブ水槽",
@@ -141,11 +153,14 @@
   ],
   "layout": {
     "status": "waiting_approval",
-    "version": 1,
+    "version": 2,
     "files": [
-      "layout/v1/layout-v1.png",
-      "layout/v1/layout.json",
-      "layout/v1/layout-plan.md"
+      "layout/v2/layout-v2.png",
+      "layout/v2/layout.json",
+      "layout/v2/layout-plan.md"
+    ],
+    "previous": [
+      "layout/v1/"
     ]
   },
   "aquarium": {
@@ -271,6 +286,18 @@
       "stage": "layout",
       "event": "proposed",
       "version": 1
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "changes_requested",
+      "note": "ユーザー：思ったより厳しい仕上がり。ライブロック・トサカ・バブルディスクを別々に作る方針"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 2
     }
   ]
 }

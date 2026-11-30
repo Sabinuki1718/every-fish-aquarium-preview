@@ -7,17 +7,38 @@
     "checked_at": "2026-11-30",
     "notes": "Python 3.13 / NumPy 2.5.3 / Pillow 13.0.0。魚・エビのモデルはユーザーがTripoで作成して提供"
   },
-  "style": { "mode": "realistic", "reason": "提供モデル（Tripo生成のリアル調）に合わせる" },
-  "review_policy": { "mode": "main_only", "chosen_at": "2026-11-30", "answer_quote": "主担当のみ", "reason": "ユーザーが選択" },
+  "style": {
+    "mode": "realistic",
+    "reason": "提供モデル（Tripo生成のリアル調）に合わせる"
+  },
+  "review_policy": {
+    "mode": "main_only",
+    "chosen_at": "2026-11-30",
+    "answer_quote": "主担当のみ",
+    "reason": "ユーザーが選択"
+  },
   "brief": {
     "pairs": "1ペア（ハゼ1・エビ1）",
     "pairs_quote": "1ペア",
     "background_quote": "大小の散らばったサンゴ砂 リーフタンクでよくあるやつ",
     "user_props": {
-      "status": "waiting_transfer",
+      "status": "partial",
       "files": [
-        { "name": "クサビライシ.glb", "drive_id": "12lXgnDYLvUnjTJi5VhlhYShLGbGXsMFm", "size_bytes": 33092224 },
-        { "name": "トサカカリバブライブロック.glb", "drive_id": "1cNmXdVdnGyy6Cf54vQUkVOcbXGIsCmDQ", "size_bytes": 146980992 }
+        {
+          "name": "クサビライシ.glb",
+          "drive_id": "12lXgnDYLvUnjTJi5VhlhYShLGbGXsMFm",
+          "size_bytes": 33092224,
+          "status": "received",
+          "local": "props/kusabiraishi/tripo-light.glb",
+          "sha256": "06d04760770358fa09805b2f5475794840ecbe8437d4197f21ff1a36f7117fa0",
+          "size_bytes_light": 4300000,
+          "inspection": "Tripo再書き出し版。頂点21,095、basecolor/rm/normalテクスチャ。円盤状、青地に緑の触手。底面は閉じている。水槽では直径約15cmで使用予定"
+        },
+        {
+          "name": "トサカカリバブライブロック.glb",
+          "drive_id": "1cNmXdVdnGyy6Cf54vQUkVOcbXGIsCmDQ",
+          "size_bytes": 146980992
+        }
       ],
       "note": "Driveコネクタはbase64を会話へ返すため大容量は取得不可。直接ダウンロードのホストは環境で遮断。軽量版の再書き出し等を相談中"
     }
@@ -31,16 +52,32 @@
       "photos": [],
       "reference_images_note": "ユーザーが会話内に胸鰭なし・胸鰭ありの参考画像を添付（ファイルとしては未保存）。胸鰭は透明、腹鰭はオレンジとの指摘",
       "stages": {
-        "research": { "status": "done", "file": "species/amblyeleotris-diagonalis/research.md" },
+        "research": {
+          "status": "done",
+          "file": "species/amblyeleotris-diagonalis/research.md"
+        },
         "model": {
           "status": "waiting_approval",
           "version": 2,
           "route": "external",
-          "source": { "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb", "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db" },
-          "files": ["species/amblyeleotris-diagonalis/model/v2/amblyeleotris-diagonalis-v2.glb"],
+          "source": {
+            "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
+            "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
+          },
+          "files": [
+            "species/amblyeleotris-diagonalis/model/v2/amblyeleotris-diagonalis-v2.glb"
+          ],
           "sha256": "c8f74b41f2da8eca3037c21f8844ef8fd739b75bffdcb466b189ccc7346833b2",
           "preview": "species/amblyeleotris-diagonalis/model/v2/web/preview-offline.html",
-          "review": { "version": 2, "mode": "main_only", "status": "passed", "record": "species/amblyeleotris-diagonalis/reviews.md", "verdicts": { "main": "OK" } }
+          "review": {
+            "version": 2,
+            "mode": "main_only",
+            "status": "passed",
+            "record": "species/amblyeleotris-diagonalis/reviews.md",
+            "verdicts": {
+              "main": "OK"
+            }
+          }
         }
       }
     },
@@ -51,26 +88,75 @@
       "variant": "成体",
       "photos": [],
       "stages": {
-        "research": { "status": "done", "file": "species/alpheus-bellulus/research.md" },
+        "research": {
+          "status": "done",
+          "file": "species/alpheus-bellulus/research.md"
+        },
         "model": {
           "status": "waiting_approval",
           "version": 2,
           "route": "external",
-          "source": { "file": "species/alpheus-bellulus/model/external/tripo-original.glb", "sha256": "123afb2aea1c206e1136621267ce1c03044140569d7085ddbbe33fd364186313" },
-          "files": ["species/alpheus-bellulus/model/v2/alpheus-bellulus-v2.glb"],
+          "source": {
+            "file": "species/alpheus-bellulus/model/external/tripo-original.glb",
+            "sha256": "123afb2aea1c206e1136621267ce1c03044140569d7085ddbbe33fd364186313"
+          },
+          "files": [
+            "species/alpheus-bellulus/model/v2/alpheus-bellulus-v2.glb"
+          ],
           "sha256": "d544a3ecf3fcbf1572251a8200a3683b3bc2196bfe6eada3222f7bd2d3727bce",
           "preview": "species/alpheus-bellulus/model/v2/web/preview-offline.html",
-          "review": { "version": 2, "mode": "main_only", "status": "passed", "record": "species/alpheus-bellulus/reviews.md", "verdicts": { "main": "OK" } }
+          "review": {
+            "version": 2,
+            "mode": "main_only",
+            "status": "passed",
+            "record": "species/alpheus-bellulus/reviews.md",
+            "verdicts": {
+              "main": "OK"
+            }
+          }
         }
       }
     }
   ],
-  "layout": { "status": "not_started" },
-  "aquarium": { "status": "not_started" },
+  "layout": {
+    "status": "not_started"
+  },
+  "aquarium": {
+    "status": "not_started"
+  },
   "history": [
-    { "at": "2026-11-30", "stage": "model", "species": "amblyeleotris-diagonalis", "event": "changes_requested", "note": "ユーザー指摘：胸鰭が明らかにおかしい。参考画像で胸鰭は透明" },
-    { "at": "2026-11-30", "stage": "model", "species": "amblyeleotris-diagonalis", "event": "main_review_ng", "note": "臀鰭が白く、資料の『黄色で縁が青』と不一致" },
-    { "at": "2026-11-30", "stage": "model", "species": "alpheus-bellulus", "event": "changes_requested", "note": "ユーザー指摘：小さいハサミの下のツメが一本余分" },
-    { "at": "2026-11-30", "stage": "model", "event": "v2_ready", "note": "両種v2を主担当検品OK、ユーザー承認待ち" }
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "ユーザー指摘：胸鰭が明らかにおかしい。参考画像で胸鰭は透明"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "main_review_ng",
+      "note": "臀鰭が白く、資料の『黄色で縁が青』と不一致"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "alpheus-bellulus",
+      "event": "changes_requested",
+      "note": "ユーザー指摘：小さいハサミの下のツメが一本余分"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "event": "v2_ready",
+      "note": "両種v2を主担当検品OK、ユーザー承認待ち"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "props",
+      "event": "received",
+      "note": "クサビライシ軽量版（4.3MB）を受領"
+    }
   ]
 }

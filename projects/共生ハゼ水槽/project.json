@@ -63,7 +63,8 @@
     },
     "tank": "30cmキューブ",
     "tank_quote": "30cmキューブ水槽",
-    "layout_quote": "ライブロックの下にエビとハゼが巣をつくっている感じで、エビはあまり出てきません／ライブロックから少し離して、空白の底面にクサビライシを1つ配置してください"
+    "layout_quote": "ライブロックの下にエビとハゼが巣をつくっている感じで、エビはあまり出てきません／ライブロックから少し離して、空白の底面にクサビライシを1つ配置してください",
+    "shrimp_behavior_quote": "エビは巣穴に出たり入ったり、少し顔を出す程度"
   },
   "species": [
     {
@@ -153,20 +154,25 @@
   ],
   "layout": {
     "status": "waiting_approval",
-    "version": 2,
+    "version": 3,
     "files": [
-      "layout/v2/layout-v2.png",
-      "layout/v2/layout.json",
-      "layout/v2/layout-plan.md"
+      "layout/v3/layout-v3.png",
+      "layout/v3/layout.json",
+      "layout/v3/layout-plan.md"
     ],
     "previous": [
-      "layout/v1/"
+      "layout/v1/",
+      "layout/v2/"
     ],
     "editor": {
       "file": "layout/editor/index.html",
       "url": "https://claude.ai/artifact/41bfxiWwc7Y6P4ammDVGhz",
       "db_doc": "layout/current",
       "note": "上から見た配置図。ユーザーがドラッグ・回転で調整し、db の layout/current に保存。Claude は ArtifactData で読む"
+    },
+    "source_db": {
+      "doc": "layout/current",
+      "version": 44
     }
   },
   "aquarium": {
@@ -310,6 +316,13 @@
       "stage": "layout",
       "event": "editor_published",
       "note": "ユーザー依頼『上から見た配置図、ドラッグ・回転で位置調整可能なもの』"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 3,
+      "note": "配置図での調整『こんな感じで』『巣穴はライブロックの下』を反映"
     }
   ]
 }

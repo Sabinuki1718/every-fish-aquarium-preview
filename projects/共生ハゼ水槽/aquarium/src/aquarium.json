@@ -19,7 +19,7 @@
   {"id": "kusabi", "label": "クサビライシ", "prop": "kusabi", "x": -0.0662, "z": 0.0842, "ry": 0, "sink": 0.003}
  ],
  "burrow": {"x": 0.024, "z": -0.018, "out_deg": 10, "with": "rock", "note": "entrance under the front-left edge of the live rock; out_deg: direction the entrance opens, 0 = +z (front), positive toward +x"},
- "goby": {"id": "goby", "model": "goby", "length_m": 0.10, "home": [0.0326, 0.0342], "ry": 0.4363,
+ "goby": {"id": "goby", "model": "goby", "length_m": 0.10, "pivot": "head", "home": [0.0326, 0.0342], "ry": 0.4363,
   "behaviour": "watches at the burrow entrance; hovers a little, darts out a few cm to pick at the water and returns; now and then dives head-first into the burrow and comes back out"},
  "shrimp": {"id": "shrimp", "model": "shrimp", "length_m": 0.055, "peek_ry": 0.9599,
   "behaviour": "mostly inside the burrow; now and then shows its head and claws at the entrance, pushes out a little sand, and backs in again (user: 'エビは巣穴に出たり入ったり、少し顔を出す程度')"},

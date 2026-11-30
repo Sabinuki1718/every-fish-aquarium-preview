@@ -180,7 +180,7 @@
   "aquarium": {
     "status": "done",
     "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
-    "version": 1,
+    "version": 2,
     "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
     "files": [
       "aquarium/index.html",
@@ -350,6 +350,13 @@
       "stage": "aquarium",
       "event": "published",
       "version": 1
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 2,
+      "note": "ハゼの行動追加（パトロール・尾鰭でエビに警告）、頭から旋回、胸鰭の透過を下げて白く、エビを出やすく"
     }
   ]
 }

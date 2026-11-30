@@ -4068,15 +4068,15 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
   renderer.setClearColor(0x05080c, 1);
   if (STD) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
   const scene = new THREE.Scene();
-  const WATER_FOG = new THREE.Color(0x0b3550);
+  const WATER_FOG = new THREE.Color(0x0a2a66);
   scene.fog = new THREE.FogExp2(WATER_FOG, 0.55);
   const camera = new THREE.PerspectiveCamera(34, 1, 0.005, 10);
 
   // reef LEDs: a cool-white main light from above (casts the shadows), an actinic-blue fill, a dim blue ambient
-  scene.add(new THREE.HemisphereLight(0xa9c8f0, 0x2a2a2c, 0.7));
-  const sun = new THREE.DirectionalLight(0xfbfbff, 3.0); sun.position.set(0.06, 0.6, 0.12); scene.add(sun); scene.add(sun.target);
-  const actinic = new THREE.DirectionalLight(0x5a7cff, 0.85); actinic.position.set(-0.2, 0.5, -0.05); scene.add(actinic);
-  const rim = new THREE.DirectionalLight(0x9fd0ff, 0.5); rim.position.set(0, 0.2, -0.5); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0x8aa8ff, 0x1c2040, 0.7));
+  const sun = new THREE.DirectionalLight(0xe4ecff, 2.5); sun.position.set(0.06, 0.6, 0.12); scene.add(sun); scene.add(sun.target);
+  const actinic = new THREE.DirectionalLight(0x3a52ff, 2.0); actinic.position.set(-0.12, 0.6, 0.02); scene.add(actinic);
+  const rim = new THREE.DirectionalLight(0x6f7dff, 0.6); rim.position.set(0, 0.2, -0.5); scene.add(rim);
   if (STD) {
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     const c = sun.shadow.camera; c.left = -0.2; c.right = 0.2; c.top = 0.2; c.bottom = -0.2; c.near = 0.1; c.far = 1.2;
@@ -4168,7 +4168,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     // back screen: a deep reef-blue backdrop, single-sided so it disappears when the camera is behind the tank
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 512;
     const g = cv.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#0f4f86'); gr.addColorStop(0.45, '#0a3460'); gr.addColorStop(1, '#041528');
+    gr.addColorStop(0, '#1a3fa8'); gr.addColorStop(0.45, '#0e2470'); gr.addColorStop(1, '#050c2c');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 512);
     const bt = new THREE.CanvasTexture(cv); bt.colorSpace = THREE.SRGBColorSpace;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: bt, fog: false, side: THREE.FrontSide }));
@@ -4263,17 +4263,30 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
   function propMaterial(key, P) {
     const opts = { map: P.map, roughness: 0.8, metalness: 0 };
     if (P.normal) opts.normalMap = P.normal;
-    if (key === 'bubble' || key === 'kusabi') { opts.emissive = new THREE.Color(0xffffff); opts.emissiveMap = P.map; opts.emissiveIntensity = key === 'kusabi' ? 0.12 : 0.14; opts.roughness = 0.55; }
-    if (key === 'softcoral') { opts.roughness = 0.55; opts.color = new THREE.Color(1.0, 0.86, 0.84); opts.emissive = new THREE.Color(0xff9c8c); opts.emissiveMap = P.map; opts.emissiveIntensity = 0.07; }
+    if (key === 'bubble' || key === 'kusabi') opts.roughness = 0.55;
+    if (key === 'softcoral') { opts.roughness = 0.55; opts.color = new THREE.Color(1.0, 0.88, 0.86); }
     if (key === 'rock') opts.roughness = 0.93;
     const m = new THREE.MeshStandardMaterial(opts);
     const u = { uSway: { value: key === 'softcoral' ? 1 : 0 }, uPulse: { value: key === 'bubble' ? 1 : 0 }, uH: { value: P.size[1] }, uPhase: { value: 0 },
-      uTint: { value: new THREE.Vector3(0, 1, 1) } };
+      uTint: { value: new THREE.Vector3(0, 1, 1) },
+      // fluorescence under the actinic blue: strength per prop (corals glow, the coralline rock a little)
+      uFluor: { value: { kusabi: 0.55, bubble: 0.45, softcoral: 0.12, rock: 0.12 }[key] },
+      uTent: { value: { kusabi: 1, bubble: 0.5 }[key] || 0 }, uTentMap: { value: P.map } };
     m.userData.u = u;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'uniform float uSway, uPulse, uH, uPhase;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uSway, uPulse, uH, uPhase, uTent; uniform sampler2D uTentMap;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         float hh = clamp(transformed.y / uH, 0., 1.);
+        // tentacles (Fungia: the green tentacles on the blue disc; bubble disc: the vesicle tips) sway in the current,
+        // each one a little out of step; the mask comes from the texture (blurred mip) so the tentacle base moves least
+        if (uTent > 0.) {
+          vec3 tc = textureLod(uTentMap, uv, 2.).rgb;
+          float m = uTent > 0.75 ? smoothstep(0.02, 0.16, tc.g - tc.b * 0.85) : smoothstep(0.35, 0.9, hh);
+          float a = uTent * m * m * 0.0011;
+          float ph = uTime * 1.25 + uPhase + transformed.x * 420. + transformed.z * 310.;
+          transformed.x += a * sin(ph) + a * 0.6 * sin(uTime * 0.55 + uPhase);
+          transformed.z += a * cos(ph * 0.83 + 1.7) + a * 0.5 * cos(uTime * 0.47 + uPhase);
+        }
         // soft coral: the branches lean with the surge, more toward the tips, each branch a little out of step
         float sw = uSway * hh * hh * 0.006;
         transformed.x += sw * sin(uTime * 0.9 + uPhase + transformed.z * 40.) + sw * 0.4 * sin(uTime * 2.3 + transformed.y * 90.);
@@ -4293,9 +4306,16 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
           diffuseColor.rgb = mix(c, h, smoothstep(0.08, 0.3, sat));
         }`);
       sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader;
+      sh.fragmentShader = 'uniform float uFluor;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { // fluorescent pigments re-emit the blue light: saturated greens / cyans / blues / pinks glow, greys do not
+          vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+          float sat = (mx - mn) / max(mx, 1e-4);
+          vec3 glow = c * vec3(0.85, 1.35, 1.15) * smoothstep(0.2, 0.6, sat);
+          totalEmissiveRadiance += glow * uFluor;
+        }`);
       addCaustics(sh, key === 'rock' ? (STD ? 0.75 : 0.55) : (STD ? 0.45 : 0.35));
     };
-    m.customProgramCacheKey = () => 'prop-' + (key === 'rock' ? 'rock' : 'coral');
+    m.customProgramCacheKey = () => 'prop2-' + (key === 'rock' ? 'rock' : 'coral');
     return m;
   }
 
@@ -4622,21 +4642,18 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
   let puff;
   function initShrimp(S) { Object.assign(S, { state: 'inside', t: 0, dur: 1.5 + S.rnd() * 2, out: -1, look: 0 }); }
   function shrimpPose(S, out, dt, t) {
-    // out: -1 deep inside .. 0 head at the mouth .. 0.35 head and claws out
-    const ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out);
-    const gy = ground(burrowE.x, burrowE.z);
-    const headD = out * 0.05;                                                  // head position along the burrow axis
-    const hx = burrowE.x + ox * headD, hz = burrowE.z + oz * headD;
-    const hy = out < 0 ? gy + out * 0.028 : Math.max(gy, ground(hx, hz)) + 0.002;
-    const pitch = out < 0.1 ? -0.42 : -0.42 + (out - 0.1) * 1.2;              // nose up inside the sloping tunnel
-    const yaw = headYaw(ox, oz) + S.look * Math.min(1, Math.max(0, out) / 0.25);     // once out, turns toward the goby's tail
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    // centre = head + body axis * half length (the body extends back from the head)
-    const back = [cy * cp, sp, -sy * cp];          // head -> tail; nose-up pitch (sp < 0) puts the tail down the tunnel
-    S.root.position.set(hx + back[0] * S.halfLen, hy + back[1] * S.halfLen - S.minY * 0.6, hz + back[2] * S.halfLen);
+    // out: -1 deep inside .. 0 head at the mouth .. 0.9 mostly out. The body lies along the burrow axis: on the sand
+    // outside the mouth, down the sloping tunnel inside it (so it never hangs in the water).
+    const ox = Math.sin(burrowE.out), oz = Math.cos(burrowE.out), gy = ground(burrowE.x, burrowE.z);
+    const lineY = a => a >= 0 ? ground(burrowE.x + ox * a, burrowE.z + oz * a) : gy + a * 0.75;     // tunnel slopes ~37 deg
+    const aH = out * 0.05, aT = aH - S.len * 0.85;
+    const yH = lineY(aH), yT = lineY(aT), aM = (aH + aT) / 2;
+    const pitch = Math.atan2(yT - yH, S.len * 0.85);                                   // +: tail higher than head
+    const yaw = headYaw(ox, oz) + S.look * Math.min(1, Math.max(0, out) / 0.25);
+    const belly = -S.minY * Math.cos(pitch) + 0.0004;
+    S.root.position.set(burrowE.x + ox * aM, (yH + yT) / 2 + belly, burrowE.z + oz * aM);
     S.root.rotation.y = yaw; S.tilt.rotation.z = pitch;
     S.root.visible = out > -0.9;
-    S.state = S.state;
   }
   function updateShrimp(S, dt, t) {
     if (S.paused) dt = 0;
@@ -4647,7 +4664,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     if (G && !G.hidden) {
       const [dx, dz] = tailDir(G.yaw), tx = G.x + dx * G.len * 0.95, tz = G.z + dz * G.len * 0.95;
       const want = angDiff(headYaw(tx - burrowE.x, tz - burrowE.z), headYaw(Math.sin(burrowE.out), Math.cos(burrowE.out)));
-      S.look += (THREE.MathUtils.clamp(want, -0.9, 0.9) - S.look) * Math.min(1, dt * 2);
+      S.look += (THREE.MathUtils.clamp(want, -0.45, 0.45) - S.look) * Math.min(1, dt * 2);
     }
     if (S.state === 'inside') { target = -1; if (S.t > S.dur) { S.state = 'up'; S.t = 0; S.dur = 1.6 + R() * 1.0; S.peekTo = R() < 0.4 ? 0.7 + R() * 0.25 : 0.25 + R() * 0.3; } }
     else if (S.state === 'up') { const s = Math.min(S.t / S.dur, 1); target = -1 + (S.peekTo + 1) * ease(s); legs = 1; if (s >= 1) { S.state = 'peek'; S.t = 0; S.dur = 3 + R() * 6; S.pushes = S.peekTo > 0.6 || R() < 0.5 ? 1 + Math.floor(R() * 3) : 0; } }

@@ -180,7 +180,7 @@
   "aquarium": {
     "status": "done",
     "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
-    "version": 2,
+    "version": 3,
     "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
     "files": [
       "aquarium/index.html",
@@ -357,6 +357,13 @@
       "event": "updated",
       "version": 2,
       "note": "ハゼの行動追加（パトロール・尾鰭でエビに警告）、頭から旋回、胸鰭の透過を下げて白く、エビを出やすく"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 3,
+      "note": "エビが砂の上・巣穴の傾斜に沿うように（浮遊を解消）、クサビライシ・バブルディスクの触手の揺れ、ブルーホワイト照明とサンゴの蛍光"
     }
   ]
 }

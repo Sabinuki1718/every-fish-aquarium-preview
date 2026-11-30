@@ -8,7 +8,7 @@ from holefill import boundary_loops
 from holefill2 import fill_flat
 from finalize import orient,write
 src,dst=sys.argv[1],sys.argv[2]
-cfg={'pect':dict(root=(0.062,0.750,-0.020),pca=True,from_pelvic=True,main=(0,-1,-0.2),flare=12,op=0.85,rs=1.05,widen=1.35),'pelv':dict(root=(0.024,0.740,-0.080),ang=-70,op=1.0,rs=1.0,tilt=0)}
+cfg={'pect':dict(root=(0.062,0.750,-0.020),pca=True,from_pelvic=True,main=(0,-1,-0.2),flare=12,op=0.3,rs=1.05,widen=1.35),'pelv':dict(root=(0.024,0.740,-0.080),ang=-70,op=1.0,rs=1.0,tilt=0)}
 for a in sys.argv[3:]:
     k,v=a.split('=');part,key=k.split('.');cfg[part][key]=eval(v)
 j,P,UV,I,img=load(src);N=normals_of(src)

@@ -86,7 +86,7 @@ Claude には画像生成が内蔵されていないため、三面図や素材�
 
 魚種　ハチマキダテハゼ、ニシキテッポウエビ
 
-完成日　2026-12-01　｜　主要モデル　Claude Opus 5.5　｜　画像生成　Meta AI（ハゼ・エビ）、Gemini（サンゴ）＋ Tripo
+完成日　2026-12-01　｜　主要モデル　Claude Opus 5.5　｜　画像生成　Meta AI（ハゼ・エビ）、Gemini（サンゴ）→ それぞれ Tripo で3D化
 
 [3D水槽を開く ↗](aquariums/kyosei-haze/)
 
@@ -96,7 +96,7 @@ Claude には画像生成が内蔵されていないため、三面図や素材�
 
 魚種　白黒東錦、青文魚、天青
 
-完成日　2026-11-28　｜　主要モデル　Claude Opus 5.5　｜　画像生成　Gemini
+完成日　2026-11-28　｜　主要モデル　Claude Opus 5.5　｜　画像生成　Gemini ＋ Tripo
 
 [3D水槽を開く ↗](aquariums/seibun-suikei/)
 

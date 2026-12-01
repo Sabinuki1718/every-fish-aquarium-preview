@@ -25,7 +25,7 @@ const exhibits = [
     ],
     "completed": "2026-12-01",
     "model": "Claude Opus 5.5",
-    "imageModel": "Meta AI（ハゼ・エビ）、Gemini（サンゴ）＋ Tripo",
+    "imageModel": "Meta AI（ハゼ・エビ）、Gemini（サンゴ）→ それぞれ Tripo で3D化",
     "group": "claude-code",
     "url": "aquariums/kyosei-haze/"
   },
@@ -39,7 +39,7 @@ const exhibits = [
     ],
     "completed": "2026-11-28",
     "model": "Claude Opus 5.5",
-    "imageModel": "Gemini",
+    "imageModel": "Gemini ＋ Tripo",
     "group": "claude-code",
     "url": "aquariums/seibun-suikei/"
   },

@@ -17,6 +17,33 @@ const groups = [
 
 const exhibits = [
   {
+    "title": "共生ハゼの水槽",
+    "image": "kyosei-haze.webp",
+    "species": [
+      "ハチマキダテハゼ",
+      "ニシキテッポウエビ"
+    ],
+    "completed": "2026-12-01",
+    "model": "Claude Opus 5.5",
+    "imageModel": "Meta AI（ハゼ・エビ）、Gemini（サンゴ）→ それぞれ Tripo で3D化",
+    "group": "claude-code",
+    "url": "aquariums/kyosei-haze/"
+  },
+  {
+    "title": "青色金魚の水景",
+    "image": "seibun-suikei.webp",
+    "species": [
+      "白黒東錦",
+      "青文魚",
+      "天青"
+    ],
+    "completed": "2026-11-28",
+    "model": "Claude Opus 5.5",
+    "imageModel": "Gemini ＋ Tripo",
+    "group": "claude-code",
+    "url": "aquariums/seibun-suikei/"
+  },
+  {
     "title": "青色金魚絵巻",
     "image": "emaki-seibungyo.webp",
     "species": [
@@ -165,6 +192,18 @@ const exhibits = [
     "imageModel": "ChatGPT",
     "group": "claude-code",
     "url": "aquariums/breakwater/"
+  },
+  {
+    "title": "フラワーホーンの水槽",
+    "image": "flowerhorn.webp",
+    "species": [
+      "フラワーホーン（キングカムファ）"
+    ],
+    "completed": "2026-11-30",
+    "model": "Muse",
+    "imageModel": "Gemini ＋ Tripo",
+    "group": "muse",
+    "url": "aquariums/flowerhorn/"
   },
   {
     "title": "ハタタテハゼの水槽",

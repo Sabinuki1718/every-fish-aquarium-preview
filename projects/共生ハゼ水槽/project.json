@@ -1,0 +1,404 @@
+{
+  "title": "共生ハゼ水槽（ハチマキダテハゼ×ニシキテッポウエビ）",
+  "environment": {
+    "ai": "claude-code",
+    "image_generation": "manual",
+    "model_route": "external",
+    "checked_at": "2026-11-30",
+    "notes": "Python 3.13 / NumPy 2.5.3 / Pillow 13.0.0。魚・エビのモデルはユーザーがTripoで作成して提供"
+  },
+  "style": {
+    "mode": "realistic",
+    "reason": "提供モデル（Tripo生成のリアル調）に合わせる"
+  },
+  "review_policy": {
+    "mode": "main_only",
+    "chosen_at": "2026-11-30",
+    "answer_quote": "主担当のみ",
+    "reason": "ユーザーが選択"
+  },
+  "brief": {
+    "pairs": "1ペア（ハゼ1・エビ1）",
+    "pairs_quote": "1ペア",
+    "background_quote": "大小の散らばったサンゴ砂 リーフタンクでよくあるやつ",
+    "user_props": {
+      "status": "partial",
+      "files": [
+        {
+          "name": "クサビライシ.glb",
+          "drive_id": "12lXgnDYLvUnjTJi5VhlhYShLGbGXsMFm",
+          "size_bytes": 33092224,
+          "status": "received",
+          "local": "props/kusabiraishi/tripo-light.glb",
+          "sha256": "06d04760770358fa09805b2f5475794840ecbe8437d4197f21ff1a36f7117fa0",
+          "size_bytes_light": 4300000,
+          "inspection": "Tripo再書き出し版。頂点21,095、basecolor/rm/normalテクスチャ。円盤状、青地に緑の触手。底面は閉じている。水槽では直径約15cmで使用予定"
+        },
+        {
+          "name": "トサカカリバブライブロック.glb",
+          "drive_id": "1cNmXdVdnGyy6Cf54vQUkVOcbXGIsCmDQ",
+          "size_bytes": 146980992,
+          "status": "fixed",
+          "local": "props/tosaka-livrock/tripo-light.glb",
+          "size_bytes_light": 5388260,
+          "inspection": "頂点20,236。ライブロック（紫の石灰藻）とスタポ/マメスナ様の群体は概ね再現。左のウミトサカは枝分かれが潰れて塊状になっている（ユーザー指摘）",
+          "version": 2,
+          "local_v2": "props/tosaka-livrock/v2/tosaka-livrock-v2.glb",
+          "fix": "塊状のウミトサカを切除し、プログラムで枝分かれ形を作り直して同じ位置に接続（scripts/soft_coral.py, make_rock.py）"
+        },
+        {
+          "name": "ライブロック（単体）",
+          "local": "props/livrock/tripo.glb"
+        },
+        {
+          "name": "ウミトサカ（単体）",
+          "local": "props/softcoral/tripo.glb"
+        },
+        {
+          "name": "バブルディスク（単体）",
+          "local": "props/bubbledisc/tripo.glb"
+        }
+      ],
+      "note": "v1の一体型ライブロックは品質に難があり、ユーザーの判断でパーツ別に作り直し"
+    },
+    "tank": "30cmキューブ",
+    "tank_quote": "30cmキューブ水槽",
+    "layout_quote": "ライブロックの下にエビとハゼが巣をつくっている感じで、エビはあまり出てきません／ライブロックから少し離して、空白の底面にクサビライシを1つ配置してください",
+    "shrimp_behavior_quote": "エビは巣穴に出たり入ったり、少し顔を出す程度"
+  },
+  "species": [
+    {
+      "id": "amblyeleotris-diagonalis",
+      "name_ja": "ハチマキダテハゼ",
+      "scientific_name": "Amblyeleotris diagonalis",
+      "variant": "成魚（性別指定なし）",
+      "photos": [
+        "species/amblyeleotris-diagonalis/photos/side-reference.jpg",
+        "species/amblyeleotris-diagonalis/photos/fin-attachment-reference.jpg"
+      ],
+      "reference_images_note": "ユーザーが会話内に胸鰭なし・胸鰭ありの参考画像を添付（ファイルとしては未保存）。胸鰭は透明、腹鰭はオレンジとの指摘",
+      "stages": {
+        "research": {
+          "status": "done",
+          "file": "species/amblyeleotris-diagonalis/research.md"
+        },
+        "model": {
+          "status": "approved",
+          "version": 8,
+          "route": "external",
+          "source": {
+            "file": "species/amblyeleotris-diagonalis/model/external/tripo-original.glb",
+            "sha256": "f29dadead48e4f58cedd0c7b092a6864996e0169e4f914c59333c8b74c9618db"
+          },
+          "files": [
+            "species/amblyeleotris-diagonalis/model/v8/amblyeleotris-diagonalis-v8.glb"
+          ],
+          "sha256": "86066b9056f0dc1b4c7e6dfe98cce8b0d7ae3d41713611e2b6c74c9683744a08",
+          "preview": "species/amblyeleotris-diagonalis/model/v8/web/preview.html",
+          "preview_url": "https://claude.ai/artifact/2zpFJ8sPYG7DjjPMQjR2wi",
+          "review": {
+            "version": 8,
+            "mode": "main_only",
+            "reason": "ユーザーが明示した部分修正",
+            "status": "passed",
+            "verdicts": {
+              "main": "OK"
+            },
+            "record": "species/amblyeleotris-diagonalis/reviews.md"
+          },
+          "approved_at": "2026-11-30",
+          "approval_quote": "ハゼ、エビOK"
+        }
+      }
+    },
+    {
+      "id": "alpheus-bellulus",
+      "name_ja": "ニシキテッポウエビ",
+      "scientific_name": "Alpheus bellulus",
+      "variant": "成体",
+      "photos": [],
+      "stages": {
+        "research": {
+          "status": "done",
+          "file": "species/alpheus-bellulus/research.md"
+        },
+        "model": {
+          "status": "approved",
+          "version": 4,
+          "route": "external",
+          "source": {
+            "file": "species/alpheus-bellulus/model/external/tripo-original.glb",
+            "sha256": "123afb2aea1c206e1136621267ce1c03044140569d7085ddbbe33fd364186313"
+          },
+          "files": [
+            "species/alpheus-bellulus/model/v4/alpheus-bellulus-v4.glb"
+          ],
+          "sha256": "c52f1acf14b1d3018e82e374894bb34eb51ad375b4de0216e4bcca852a708b7a",
+          "preview": "species/alpheus-bellulus/model/v4/web/preview.html",
+          "preview_url": "https://claude.ai/artifact/RkZL5nzjgXQePjt1H9dfTq",
+          "review": {
+            "version": 4,
+            "mode": "main_only",
+            "reason": "ユーザーが明示した部分修正",
+            "status": "passed",
+            "verdicts": {
+              "main": "OK"
+            },
+            "record": "species/alpheus-bellulus/reviews.md"
+          },
+          "approved_at": "2026-11-30",
+          "approval_quote": "ハゼ、エビOK"
+        }
+      }
+    }
+  ],
+  "layout": {
+    "status": "approved",
+    "version": 3,
+    "files": [
+      "layout/v3/layout-v3.png",
+      "layout/v3/layout.json",
+      "layout/v3/layout-plan.md"
+    ],
+    "previous": [
+      "layout/v1/",
+      "layout/v2/"
+    ],
+    "editor": {
+      "file": "layout/editor/index.html",
+      "url": "https://claude.ai/artifact/41bfxiWwc7Y6P4ammDVGhz",
+      "db_doc": "layout/current",
+      "note": "上から見た配置図。ユーザーがドラッグ・回転で調整し、db の layout/current に保存。Claude は ArtifactData で読む"
+    },
+    "source_db": {
+      "doc": "layout/current",
+      "version": 44
+    },
+    "approved_at": "2026-11-30",
+    "approval_quote": "OK"
+  },
+  "aquarium": {
+    "status": "done",
+    "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
+    "version": 8,
+    "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
+    "files": [
+      "aquarium/index.html",
+      "aquarium/aquarium-offline.html",
+      "aquarium/src/app.js",
+      "aquarium/src/page.html",
+      "aquarium/src/aquarium.json",
+      "aquarium/build_aquarium.py"
+    ],
+    "checked": "PC幅（標準）とPixel 7模擬（軽量）をソフトウェアGPUで表示確認。実機スマホ未確認"
+  },
+  "history": [
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "ユーザー指摘：胸鰭が明らかにおかしい。参考画像で胸鰭は透明"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "main_review_ng",
+      "note": "臀鰭が白く、資料の『黄色で縁が青』と不一致"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "alpheus-bellulus",
+      "event": "changes_requested",
+      "note": "ユーザー指摘：小さいハサミの下のツメが一本余分"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "event": "v2_ready",
+      "note": "両種v2を主担当検品OK、ユーザー承認待ち"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "props",
+      "event": "received",
+      "note": "クサビライシ軽量版（4.3MB）を受領"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "ユーザー：婚姻色を無理に再現しているように見える。通常色でよい"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "event": "preview_published",
+      "note": "offline HTMLが開けないとの報告。Artifactで公開"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "胸鰭・腹鰭を新造せず、元の鰭を切って位置調整・再接続。腹鰭はもう少し内側へ"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "alpheus-bellulus",
+      "event": "changes_requested",
+      "note": "切除したツメの根本が残っている。完全に除去"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "腹鰭OK。胸鰭をもう少し下に。体側に胸鰭が描かれているので鰭なしの画像で修正"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "alpheus-bellulus",
+      "event": "changes_requested",
+      "note": "触角の長さ・太さが左右で違う。揃える"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "鰭のつき方の参考画像（6コマ）を受領。これを参考に胸鰭を接続。必要ならBlenderも可"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "v6に『いい感じです』。胸鰭は透明化"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "species": "amblyeleotris-diagonalis",
+      "event": "changes_requested",
+      "note": "鰓蓋上に旧胸鰭の基部が残っている。切除"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "props",
+      "event": "received",
+      "note": "トサカ＋ライブロック軽量版を受領。ウミトサカの再現が不十分との指摘"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "model",
+      "event": "approved",
+      "quote": "ハゼ、エビOK",
+      "note": "ハゼv8・エビv4を承認"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "props",
+      "event": "fixed",
+      "note": "ユーザー『トサカ作り直してください』→ウミトサカを作り直し"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 1
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "changes_requested",
+      "note": "ユーザー：思ったより厳しい仕上がり。ライブロック・トサカ・バブルディスクを別々に作る方針"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 2
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "editor_published",
+      "note": "ユーザー依頼『上から見た配置図、ドラッグ・回転で位置調整可能なもの』"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 3,
+      "note": "配置図での調整『こんな感じで』『巣穴はライブロックの下』を反映"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "layout",
+      "event": "approved",
+      "version": 3,
+      "quote": "OK"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "published",
+      "version": 1
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 2,
+      "note": "ハゼの行動追加（パトロール・尾鰭でエビに警告）、頭から旋回、胸鰭の透過を下げて白く、エビを出やすく"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 3,
+      "note": "エビが砂の上・巣穴の傾斜に沿うように（浮遊を解消）、クサビライシ・バブルディスクの触手の揺れ、ブルーホワイト照明とサンゴの蛍光"
+    },
+    {
+      "at": "2026-11-30",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 4,
+      "note": "ハゼがライブロックに引っかかる・めり込む問題を修正（岩の下の通れない範囲を判定、尾から巣穴へ戻る、トンネル沿いの出入り、砂より下に沈まない）"
+    },
+    {
+      "at": "2026-12-01",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 5,
+      "note": "方向転換でC字に体を曲げる、バブルディスクの口と粒の頂点を蛍光パープル、ウミトサカにポリプ追加"
+    },
+    {
+      "at": "2026-12-01",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 6,
+      "note": "ウミトサカのポリプを増量（左下の枝にも）"
+    },
+    {
+      "at": "2026-12-01",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 7,
+      "note": "ハゼが巣穴から離れがちな問題を修正（戻り損ねて仮の持ち場に留まっていた）。外出を短く、頭が通った道を体がたどる泳ぎ方に変更"
+    },
+    {
+      "at": "2026-12-01",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 8,
+      "note": "エビのハサミがうねる問題を修正（触角と歩脚の揺れの範囲を限定し、ハサミは動かさない）"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+<html><body style="margin:0"><script src="three-offline.js"></script><script>
+const L=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const W=1600,H=1000;const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);
+r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=0.85;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x0d1c2b);
+const T=0.3,SAND=0.035;
+// back panel gradient
+const cv=document.createElement('canvas');cv.width=8;cv.height=256;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#1f78b8');gr.addColorStop(1,'#0b3558');g.fillStyle=gr;g.fillRect(0,0,8,256);
+const bg=new THREE.Mesh(new THREE.PlaneGeometry(T,T),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));bg.position.set(0,T/2,-T/2-0.002);sc.add(bg);
+// water tint volume (light)
+sc.fog=new THREE.Fog(0x2a6f9e,0.55,1.6);
+sc.add(new THREE.HemisphereLight(0xbfe0ff,0x3a4a58,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,2.6);sun.position.set(0.05,1,0.25);sc.add(sun);
+// sand box with sloped top
+const tex=new THREE.TextureLoader().load('sand.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1.2,1.2);
+const sg=new THREE.PlaneGeometry(T,T,80,80);sg.rotateX(-Math.PI/2);
+const bur=L.burrow;
+const pos=sg.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);let y=SAND+(-z)*0.08+0.002*Math.sin(x*60)*Math.cos(z*50);
+ const dx=x-bur[0],dz=z-bur[1];const d=Math.hypot(dx/1.3,dz);y+=0.010*Math.exp(-((d-0.03)**2)/0.00025);y-=0.02*Math.exp(-(d*d)/0.00012);pos.setY(i,y);}
+sg.computeVertexNormals();
+const sand=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:tex,roughness:1}));sc.add(sand);
+const side=new THREE.Mesh(new THREE.BoxGeometry(T,SAND,T),new THREE.MeshStandardMaterial({map:tex,roughness:1}));side.position.y=SAND/2-0.0005;sc.add(side);
+// burrow mouth dark
+const hole=new THREE.Mesh(new THREE.CircleGeometry(0.013,24),new THREE.MeshBasicMaterial({color:0x120e0a}));hole.scale.set(1.3,0.8,1);hole.rotation.x=-Math.PI/2+0.55;hole.position.set(bur[0],SAND+(-bur[1])*0.08-0.006,bur[1]+0.004);sc.add(hole);
+// glass
+const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(T,T,T)),new THREE.LineBasicMaterial({color:0xbfd8e8}));edges.position.y=T/2;sc.add(edges);
+const ld=new THREE.GLTFLoader();
+function load(f,o){return new Promise(res=>ld.load(f,g=>{const m=g.scene;if(o.scaleTo){const b=new THREE.Box3().setFromObject(m);const s=o.scaleTo/(b.max.x-b.min.x);m.scale.setScalar(s);}
+ m.rotation.set(o.rx||0,o.ry||0,o.rz||0);m.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(m);const c=b.getCenter(new THREE.Vector3());
+ m.position.set(o.x-c.x,o.y-b.min.y,o.z-c.z);sc.add(m);res(m);}));}
+(async()=>{
+ for(const o of L.objs) await load(o.f,o);
+ const views=L.views;r.setScissorTest(true);
+ views.forEach((v,i)=>{const w=W/views.length;const cam=new THREE.PerspectiveCamera(v.fov,w/H,0.01,5);cam.position.set(...v.p);cam.lookAt(...v.t);
+  r.setViewport(i*w,0,w,H);r.setScissor(i*w,0,w,H);r.render(sc,cam);});
+ document.title='done';})();
+</script></body></html>

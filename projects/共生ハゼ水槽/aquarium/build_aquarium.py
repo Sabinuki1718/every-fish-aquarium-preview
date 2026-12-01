@@ -48,6 +48,19 @@ def read_glb(path):
     return doc, arr, image
 
 
+def bubble_marks(P):
+    """Per-vertex 0..1: the tips of the vesicles (higher than their surroundings) and the oral disc at the centre."""
+    xz = P[:, [0, 2]]; y = P[:, 1]; w = np.ptp(xz[:, 0])
+    d2 = ((xz[:, None, :] - xz[None, :, :]) ** 2).sum(-1)
+    wgt = np.exp(-d2 / (2 * (w * 0.045) ** 2))
+    avg = (wgt * y[None, :]).sum(1) / wgt.sum(1)
+    prom = y - avg
+    tip = np.clip((prom - np.percentile(prom, 70)) / (np.percentile(prom, 97) - np.percentile(prom, 70) + 1e-9), 0, 1)
+    r = np.hypot(xz[:, 0], xz[:, 1]) / (w / 2)
+    mouth = np.clip(1 - r / 0.16, 0, 1) ** 0.7
+    return [round(float(v), 2) for v in np.maximum(tip, mouth)]
+
+
 def write_prop(glb, name, out, width_m):
     """Scale so the x extent is width_m (Y up, base at y=0, centred in x/z)."""
     doc, arr, image = read_glb(glb)
@@ -59,6 +72,8 @@ def write_prop(glb, name, out, width_m):
     geo = {'p': [round(float(x), 5) for x in P.ravel()], 'n': [round(float(x), 3) for x in N.ravel()],
            'uv': [round(float(x), 4) for x in UV.ravel()], 'i': I.astype(int).tolist(),
            'size': [round(float(v), 4) for v in (P.max(0) - P.min(0))]}
+    if name == 'bubble':
+        geo['mark'] = bubble_marks(P)
     (out / f'{name}.json').write_text(json.dumps(geo, separators=(',', ':')), encoding='utf8')
     mat = doc['materials'][pr['material']]
     urls = {'geometry': f'{name}.json'}

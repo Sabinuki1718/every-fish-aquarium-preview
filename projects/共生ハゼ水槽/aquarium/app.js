@@ -223,6 +223,7 @@
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2)); g.setIndex(d.i); g.computeBoundingBox();
+    g.setAttribute('aMark', new THREE.Float32BufferAttribute(d.mark || new Array(d.p.length / 3).fill(0), 1));
     const map = await tex(STD ? M['2048'] : M['1024']); map.flipY = false;
     const normal = M.normal && STD ? await tex(M.normal, { srgb: false }) : null; if (normal) normal.flipY = false;
     return (propData[key] = { g, map, normal, size: d.size });
@@ -239,11 +240,13 @@
       uTint: { value: new THREE.Vector3(0, 1, 1) },
       // fluorescence under the actinic blue: strength per prop (corals glow, the coralline rock a little)
       uFluor: { value: { kusabi: 0.55, bubble: 0.45, softcoral: 0.12, rock: 0.12 }[key] },
-      uTent: { value: { kusabi: 1, bubble: 0.5 }[key] || 0 }, uTentMap: { value: P.map } };
+      uTent: { value: { kusabi: 1, bubble: 0.5 }[key] || 0 }, uTentMap: { value: P.map },
+      uPurple: { value: key === 'bubble' ? 1 : 0 } };
     m.userData.u = u;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'uniform float uSway, uPulse, uH, uPhase, uTent; uniform sampler2D uTentMap;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uSway, uPulse, uH, uPhase, uTent; uniform sampler2D uTentMap; attribute float aMark; varying float vMark;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vMark = aMark;
         float hh = clamp(transformed.y / uH, 0., 1.);
         // tentacles (Fungia: the green tentacles on the blue disc; bubble disc: the vesicle tips) sway in the current,
         // each one a little out of step; the mask comes from the texture (blurred mip) so the tentacle base moves least
@@ -274,12 +277,16 @@
           diffuseColor.rgb = mix(c, h, smoothstep(0.08, 0.3, sat));
         }`);
       sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader;
-      sh.fragmentShader = 'uniform float uFluor;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = 'uniform float uFluor, uPurple; varying float vMark;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        // bubble disc: the mouth and the tips of the vesicles are fluorescent purple
+        float pm = uPurple * smoothstep(0.08, 0.5, vMark);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.06, 0.80), pm);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(0.38, 0.06, 1.0) * pm * 0.6;
         { // fluorescent pigments re-emit the blue light: saturated greens / cyans / blues / pinks glow, greys do not
           vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float sat = (mx - mn) / max(mx, 1e-4);
           vec3 glow = c * vec3(0.85, 1.35, 1.15) * smoothstep(0.2, 0.6, sat);
-          totalEmissiveRadiance += glow * uFluor;
+          totalEmissiveRadiance += glow * uFluor * (1. - pm);
         }`);
       addCaustics(sh, key === 'rock' ? (STD ? 0.75 : 0.55) : (STD ? 0.45 : 0.35));
     };
@@ -300,12 +307,81 @@
     const h = downRay.intersectObject(e.mesh, false)[0];
     return h || null;
   }
+  // Soft coral polyps: small eight-tentacled crowns scattered over the outer branches (instanced, one draw call).
+  // They sway with their branch (the same surge as the coral) and their tentacles open and close a little.
+  function polypGeometry() {
+    const P = [], N = [], I = [], C = [];
+    const cone = (ax, ay, az, len, r0, sides, tip) => {      // a tapering tentacle from the crown centre
+      const d = new THREE.Vector3(ax, ay, az).normalize(), u = new THREE.Vector3(0, 0, 1).cross(d); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize();
+      const v = d.clone().cross(u), b = P.length / 3, base = d.clone().multiplyScalar(0.0002).add(new THREE.Vector3(0, 0.0012, 0));
+      for (let k = 0; k < sides; k++) { const a = k / sides * 6.283, n = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a));
+        const q = base.clone().addScaledVector(n, r0); P.push(q.x, q.y, q.z); N.push(n.x, n.y, n.z); C.push(0); }
+      const t = base.clone().addScaledVector(d, len); P.push(t.x, t.y, t.z); N.push(d.x, d.y, d.z); C.push(1);
+      for (let k = 0; k < sides; k++) I.push(b + k, b + (k + 1) % sides, b + sides);
+    };
+    // the stalk (calyx) and eight tentacles fanned up and out
+    cone(0, 1, 0, 0.0014, 0.00045, 5);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; cone(Math.cos(a), 0.75, Math.sin(a), 0.0021, 0.0002, 3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('aTip', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I);
+    return g;
+  }
+  function makePolyps(P, cu) {
+    const g = P.g, pos = g.attributes.position, nor = g.attributes.normal, idx = g.index.array, H = P.size[1];
+    // pick triangles on the outer part of the branches, by area
+    const tris = [], cum = []; let total = 0;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let t = 0; t < idx.length; t += 3) {
+      a.fromBufferAttribute(pos, idx[t]); b.fromBufferAttribute(pos, idx[t + 1]); c.fromBufferAttribute(pos, idx[t + 2]);
+      const hh = (a.y + b.y + c.y) / 3 / H; if (hh < 0.3) continue;
+      const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2 * (0.4 + hh);
+      total += area; tris.push(t); cum.push(total);
+    }
+    const n = STD ? 5200 : 1800, r = seeded('polyps'), m = new THREE.InstancedMesh(polypGeometry(), null, n);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), nn = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < n; i++) {
+      const x = r() * total; let lo = 0, hi = cum.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < x) lo = mid + 1; else hi = mid; }
+      const t = tris[lo]; let u = r(), v = r(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      a.fromBufferAttribute(pos, idx[t]); b.fromBufferAttribute(pos, idx[t + 1]); c.fromBufferAttribute(pos, idx[t + 2]);
+      p.copy(a).addScaledVector(b.clone().sub(a), u).addScaledVector(c.clone().sub(a), v);
+      nn.fromBufferAttribute(nor, idx[t]).add(b.fromBufferAttribute(nor, idx[t + 1])).add(c.fromBufferAttribute(nor, idx[t + 2])).normalize();
+      nn.lerp(UPV, 0.25).normalize();                                   // polyps reach a little toward the light
+      q.setFromUnitVectors(UPV, nn).multiply(new THREE.Quaternion().setFromAxisAngle(UPV, r() * 6.283));
+      const k = 1.0 + 0.8 * r();
+      M.compose(p.addScaledVector(nn, -0.0003), q, sc.set(k, k, k)); m.setMatrixAt(i, M);
+    }
+    const mat = new THREE.MeshStandardMaterial({ color: 0xfbe9e4, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(0xffb3c2), emissiveIntensity: 0.22 });
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { uTime, uH: cu.uH, uPhase: cu.uPhase });
+      sh.vertexShader = 'uniform float uTime, uH, uPhase; attribute float aTip;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        // tentacles open and close slowly, each polyp out of step with its neighbours
+        vec3 ic = instanceMatrix[3].xyz; float seed = fract(sin(dot(ic, vec3(127.1, 311.7, 74.7))) * 43758.5);
+        float open = 0.75 + 0.25 * sin(uTime * (0.6 + 0.5 * seed) + seed * 40.);
+        transformed.xz *= mix(1., open, aTip); transformed.y *= mix(1., 1.15 - 0.15 * open, aTip);`)
+        .replace('#include <project_vertex>', `
+        // the branch's surge, evaluated at the polyp's base, so the polyp rides on its branch
+        vec4 wpos = instanceMatrix * vec4(transformed, 1.);
+        float hh = clamp(ic.y / uH, 0., 1.), sw = hh * hh * 0.006;
+        wpos.x += sw * sin(uTime * 0.9 + uPhase + ic.z * 40.) + sw * 0.4 * sin(uTime * 2.3 + ic.y * 90.);
+        wpos.z += sw * 0.7 * cos(uTime * 0.75 + uPhase + ic.x * 35.);
+        wpos.x += aTip * 0.00035 * sin(uTime * 2.1 + seed * 30.);
+        vec4 mvPosition = modelViewMatrix * wpos;
+        gl_Position = projectionMatrix * mvPosition;
+        vCWorld = (modelMatrix * wpos).xyz; vCNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);`);
+      addCaustics(sh, STD ? 0.3 : 0.2);
+    };
+    mat.customProgramCacheKey = () => 'polyp';
+    m.material = mat; m.castShadow = false; m.receiveShadow = STD; m.frustumCulled = false;
+    return m;
+  }
   async function makeProp(o) {
     const P = await loadProp(o.prop);
     const mesh = new THREE.Mesh(P.g, propMaterial(o.prop, P));
     mesh.castShadow = STD; mesh.receiveShadow = STD;
     mesh.material.userData.u.uPhase.value = seeded(o.id)() * 6.28;
     if (o.scale && o.scale !== 1) mesh.scale.setScalar(o.scale);
+    if (o.prop === 'softcoral') mesh.add(makePolyps(P, mesh.material.userData.u));
     const root = new THREE.Group(); root.add(mesh); root.userData.id = o.id; scene.add(root);
     editables.set(o.id, { root, mesh, o, kind: o.on ? 'on-rock' : 'floor', radius: Math.max(P.size[0], P.size[2]) * (o.scale || 1) / 2 });
   }
@@ -398,7 +474,7 @@
     } else {
       float bend = uSwimAmp * pow(smoothstep(uBendStart, 1., s), 1.35);
       transformed.z += bend * sin(uSwimPhase - s * uWaves);
-      transformed.z += uCurve * uLen * s * s;          // while turning the body trails behind the head
+      transformed.z += uCurve * uLen * (0.55 * s * s + 0.45 * s * s * s);   // C-bend: the head swings round, the tail lags behind
     }`;
   function creatureMaterial(kind, map, u, opacity, whiten = 0) {
     const fin = opacity < 1;
@@ -722,7 +798,10 @@
     G.pitch += (pitchGoal - G.pitch) * Math.min(1, dt * 6);
     // the body trails the head through turns (yaw rate -> bend toward the outside)
     const rate = dt > 0 ? angDiff(G.yaw, G.lastYaw) / dt : 0; G.lastYaw = G.yaw;
-    G.curve += (THREE.MathUtils.clamp(rate * 0.09, -0.22, 0.22) - G.curve) * Math.min(1, dt * 8);
+    // a turn starts with a quick C-bend of the body (the head swings, the tail lags), which springs back as the turn ends
+    const want = THREE.MathUtils.clamp(rate * 0.22, -0.5, 0.5);
+    if (Math.abs(want) > Math.abs(G.curve)) G.curve += (want - G.curve) * Math.min(1, dt * 22);
+    else G.curve += (want - G.curve) * Math.min(1, dt * 6);
     G.u.uCurve.value = G.curve;
     G.root.position.set(G.x, G.y, G.z); G.root.rotation.y = G.yaw; G.tilt.rotation.z = G.pitch;
     G.root.visible = !G.hidden;

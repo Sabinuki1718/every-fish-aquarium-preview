@@ -180,7 +180,7 @@
   "aquarium": {
     "status": "done",
     "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
-    "version": 4,
+    "version": 5,
     "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
     "files": [
       "aquarium/index.html",
@@ -371,6 +371,13 @@
       "event": "updated",
       "version": 4,
       "note": "ハゼがライブロックに引っかかる・めり込む問題を修正（岩の下の通れない範囲を判定、尾から巣穴へ戻る、トンネル沿いの出入り、砂より下に沈まない）"
+    },
+    {
+      "at": "2026-12-01",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 5,
+      "note": "方向転換でC字に体を曲げる、バブルディスクの口と粒の頂点を蛍光パープル、ウミトサカにポリプ追加"
     }
   ]
 }

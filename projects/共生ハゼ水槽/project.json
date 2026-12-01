@@ -180,7 +180,7 @@
   "aquarium": {
     "status": "done",
     "quality_request": "実写と見紛うほどのクオリティに仕上げてください",
-    "version": 5,
+    "version": 6,
     "url": "https://claude.ai/artifact/F6XVDfvBYRCiRGiztvb2w4",
     "files": [
       "aquarium/index.html",
@@ -378,6 +378,13 @@
       "event": "updated",
       "version": 5,
       "note": "方向転換でC字に体を曲げる、バブルディスクの口と粒の頂点を蛍光パープル、ウミトサカにポリプ追加"
+    },
+    {
+      "at": "2026-12-01",
+      "stage": "aquarium",
+      "event": "updated",
+      "version": 6,
+      "note": "ウミトサカのポリプを増量（左下の枝にも）"
     }
   ]
 }

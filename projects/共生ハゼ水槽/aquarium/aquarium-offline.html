@@ -4366,11 +4366,11 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let t = 0; t < idx.length; t += 3) {
       a.fromBufferAttribute(pos, idx[t]); b.fromBufferAttribute(pos, idx[t + 1]); c.fromBufferAttribute(pos, idx[t + 2]);
-      const hh = (a.y + b.y + c.y) / 3 / H; if (hh < 0.3) continue;
-      const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2 * (0.4 + hh);
+      const hh = (a.y + b.y + c.y) / 3 / H; if (hh < 0.1) continue;            // all branches, not the base of the trunk
+      const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2 * (0.75 + 0.25 * hh);
       total += area; tris.push(t); cum.push(total);
     }
-    const n = STD ? 5200 : 1800, r = seeded('polyps'), m = new THREE.InstancedMesh(polypGeometry(), null, n);
+    const n = STD ? 11000 : 3500, r = seeded('polyps'), m = new THREE.InstancedMesh(polypGeometry(), null, n);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), nn = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < n; i++) {
       const x = r() * total; let lo = 0, hi = cum.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < x) lo = mid + 1; else hi = mid; }

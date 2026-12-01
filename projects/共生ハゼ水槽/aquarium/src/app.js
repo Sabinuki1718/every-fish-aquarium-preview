@@ -465,12 +465,15 @@
       transformed.x -= d * (1. - cos(uPecOpen));
       transformed.z += side * uFlutter * d * sin(uFlutterPhase - d * 260.);
     }
-    if (uIsShrimp > 0.5) {            // walking legs paddle, antennae and claws sway
-      float under = smoothstep(0.004, -0.004, transformed.y);
-      transformed.x += uLegs * under * 0.0012 * sin(uFlutterPhase * 2.0 + transformed.x * 900. + sign(transformed.z) * 1.6);
-      float ant = smoothstep(0.16, 0.0, s);
-      transformed.y += uAnt * ant * 0.003 * sin(uFlutterPhase * 0.8 + transformed.x * 300.);
-      transformed.z += uAnt * ant * 0.003 * cos(uFlutterPhase * 0.6 + transformed.x * 250.);
+    if (uIsShrimp > 0.5) {
+      // walking legs (under the middle of the body only) paddle; the claws at the front stay rigid
+      float under = smoothstep(0.002, -0.003, transformed.y) * smoothstep(0.26, 0.34, s) * smoothstep(0.8, 0.7, s);
+      transformed.x += uLegs * under * 0.0010 * sin(uFlutterPhase * 2.0 + sign(transformed.z) * 1.6 + s * 6.);
+      // antennae (the thin feelers rising above the head) sway as a whole, bending more toward the tips
+      float ant = smoothstep(0.0045, 0.008, transformed.y) * smoothstep(0.32, 0.2, s);
+      float tip = ant * (0.3 + 0.7 * clamp(transformed.y / 0.0137, 0., 1.));
+      transformed.z += uAnt * tip * 0.0018 * sin(uFlutterPhase * 0.7 + sign(transformed.z) * 0.8);
+      transformed.x += uAnt * tip * 0.0008 * sin(uFlutterPhase * 0.5 + 1.3);
     } else {
       float bend = uSwimAmp * pow(smoothstep(uBendStart, 1., s), 1.35);
       transformed.z += bend * sin(uSwimPhase - s * uWaves);

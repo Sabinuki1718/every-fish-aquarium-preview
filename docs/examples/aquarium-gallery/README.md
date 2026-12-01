@@ -80,6 +80,26 @@
 
 Claude には画像生成が内蔵されていないため、三面図や素材画像はユーザーが別の画像生成サービスで作り、Claude Code に渡しました。「画像生成」には使ったサービスを記載しています（複数使った場合は最初に使ったもの）。
 
+#### 共生ハゼの水槽
+
+![共生ハゼの水槽の水槽全景](assets/kyosei-haze.webp)
+
+魚種　ハチマキダテハゼ、ニシキテッポウエビ
+
+完成日　2026-12-01　｜　主要モデル　Claude Opus 5.5　｜　画像生成　Meta AI（ハゼ・エビ）、Gemini（サンゴ）＋ Tripo
+
+[3D水槽を開く ↗](aquariums/kyosei-haze/)
+
+#### 青色金魚の水景
+
+![青色金魚の水景の水槽全景](assets/seibun-suikei.webp)
+
+魚種　白黒東錦、青文魚、天青
+
+完成日　2026-11-28　｜　主要モデル　Claude Opus 5.5　｜　画像生成　Gemini
+
+[3D水槽を開く ↗](aquariums/seibun-suikei/)
+
 #### 青色金魚絵巻
 
 ![青色金魚絵巻の水槽全景](assets/emaki-seibungyo.webp)
@@ -193,6 +213,16 @@ Claude には画像生成が内蔵されていないため、三面図や素材�
 ### Museによる作例
 
 無料で作れる選択肢。Meta AI の Muse でも、魚種調査から3D水槽まで一通り作れました。
+
+#### フラワーホーンの水槽
+
+![フラワーホーンの水槽の水槽全景](assets/flowerhorn.webp)
+
+魚種　フラワーホーン（キングカムファ）
+
+完成日　2026-11-30　｜　主要モデル　Muse　｜　画像生成　Gemini ＋ Tripo
+
+[3D水槽を開く ↗](https://sabinuki1718.github.io/every-fish-aquarium-preview/examples/aquarium-gallery/aquariums/flowerhorn/)（このリポジトリの [aquariums/flowerhorn/index.html](aquariums/flowerhorn/index.html) を GitHub Pages で公開）
 
 #### ハタタテハゼの水槽
 

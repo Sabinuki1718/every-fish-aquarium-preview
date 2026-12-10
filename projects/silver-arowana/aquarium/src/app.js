@@ -518,6 +518,9 @@
   // display: there is no food in the tank). Durations, odds, speeds and angles are display values chosen for watching,
   // not measured from wild fish. Each extra starts only where the loop has room for it (windows on the loop angle).
   const ACTS = { cruise: '上層を周回', surface: '水面直下の見回り', hover: 'ホバリング（胸鰭で静止）', burst: '急発進と滑空', strike: '水面の虫を狙う（演出）' };
+  // top outline of the model (m above the body centre, m in front of / behind it), from its 2.75 cm slices
+  const TOP_FRONT = [[0.073, 0.0275], [0.073, 0.055], [0.072, 0.0825], [0.070, 0.11], [0.067, 0.1375], [0.064, 0.165], [0.058, 0.1925], [0.049, 0.22], [0.040, 0.2475], [0.035, 0.275]];
+  const TOP_BACK = [[0.083, 0.0275], [0.088, 0.055], [0.089, 0.0825], [0.088, 0.11], [0.084, 0.1375], [0.079, 0.165], [0.071, 0.1925], [0.061, 0.22], [0.052, 0.2475], [0.042, 0.275]];
   const TC = 1.15;               // strike: seconds from the start to the moment the jaw reaches the surface
   const inWin = (a, lo, hi) => { const m = ((a % Math.PI) + Math.PI) % Math.PI; return m >= lo && m <= hi; };   // both halves of the loop
   const sstep = (a, b, x) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
@@ -601,7 +604,11 @@
     const yaw = Math.atan2(P.d[2], -P.d[0]);
     let dyaw = yaw - (F.yaw ?? yaw); dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
     F.yaw = yaw; F.turn = (F.turn ?? 0) * 0.94 + (dt > 0 ? dyaw / dt : 0) * 0.06;
-    const pitch = Math.atan2(v[1], Math.max(hs, 0.03)) * 0.7 + 0.2 * Math.max(0, lunge) + 0.03 * hw;
+    // climbing or diving tilts the body, but near the surface only as far as keeps the top outline (the back and head
+    // in front of the centre when nose up, the dorsal fin behind it when nose down) 7 mm under the surface (its waves are 3 mm)
+    const room = side => Math.min(...side.map(([h, r]) => Math.asin(Math.min(1, Math.max(0, (0.543 - P.p[1] - h) / r)))));
+    const climb = Math.max(-room(TOP_BACK), Math.min(room(TOP_FRONT), Math.atan2(v[1], Math.max(hs, 0.03)) * 0.7 + 0.03 * hw));
+    const pitch = climb + 0.2 * Math.max(0, lunge);
     // the highest of the jaw tip and the forehead (from the model) comes to the surface, within its small waves
     const top = Math.max(0.275 * Math.sin(pitch) + 0.035 * Math.cos(pitch), 0.165 * Math.sin(pitch) + 0.063 * Math.cos(pitch));
     const rise = lunge > 0 ? lunge * Math.max(0, 0.5505 - (P.p[1] + top)) : 0;

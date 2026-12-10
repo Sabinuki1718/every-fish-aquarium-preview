@@ -106,7 +106,13 @@
     "unverified": [
       "real phone GPU",
       "public sharing review"
-    ]
+    ],
+    "published": {
+      "url": "https://claude.ai/artifact/PUERtTMkjtY8K4ampk93Vw",
+      "slug": "b5f66885-053a-46f4-b14b-5de5b92f64a6",
+      "version": "1796923587-ce6b",
+      "read": "owner"
+    }
   },
   "history": [
     {

@@ -45,6 +45,9 @@ def main():
     assets = {'layout': L, 'models': models, 'textures': textures}
     online = page.replace('__SCRIPTS__', '<script>window.AQUARIUM_ASSETS=' + json.dumps(assets, ensure_ascii=False) + ';</script>\n'
                           + online_three_loader(['lib.js', 'app.js']))
+    head, sep, body = online.partition('<div')                     # full document (the Artifact host needs <!DOCTYPE html>)
+    online = ('<!DOCTYPE html>\n<html lang="ja"><head>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+              + head + '</head><body>\n' + sep + body + '\n</body></html>\n')
     (AQ / 'index.html').write_text(online, encoding='utf8')
     off = {'layout': L, 'textures': {k: data_uri(AQ / p) for k, p in textures.items()},
            'models': {k: {'geometry': data_uri(AQ / m['geometry'], 'application/json'), 'standard': data_uri(AQ / m['standard'])} for k, m in models.items()}}

@@ -1,5 +1,9 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta charset="utf-8">
 <title>シルバーアロワナの水槽</title>
+<meta name="claude:search" content="150cmの3D水槽で、シルバーアロワナ1匹がガーネットサンドと左右2本の流木の間を泳ぐ。回転・拡大して眺め、魚をタップすると近くで観察でき、流木の位置や色を変更できる。暗い背景のシンプルなアクアリウム、3D観賞魚ビューア。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* The tank fills the screen on a dark stage; title top-left, controls along the bottom, the layout editor and the
@@ -47,6 +51,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .q{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft)}
 .q select{min-height:32px;padding:4px 10px;font-size:12px}
 </style>
+</head><body>
 <div id="stage">
   <canvas id="view" aria-label="シルバーアロワナの水槽：ガーネットサンドと左右の流木の150cm水槽を、シルバーアロワナ1匹が泳ぐ3D水槽"></canvas>
   <header>
@@ -101,3 +106,5 @@ for (const src of ["lib.js", "app.js"]) {
   await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.append(s); });
 }
 </script>
+
+</body></html>

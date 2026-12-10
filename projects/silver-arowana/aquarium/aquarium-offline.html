@@ -4156,7 +4156,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
   // garnet sand ~4 cm deep at the front, rising toward the back, with gentle undulation
   const ground = (x, z) => 0.04 + 0.024 * (0.5 - z / D) + 0.004 * Math.sin(x * 4.3 + 1.3) * Math.cos(z * 6.1) + 0.002 * Math.sin(x * 11 + z * 7);
 
-  const uniformsCommon = { uTime: { value: 0 }, uCaustic: { value: STD ? 0.3 : 0.2 } };
+  const uniformsCommon = { uTime: { value: 0 }, uCaustic: { value: STD ? 2.2 : 1.4 } };
   const loader = new THREE.TextureLoader();
   const tex = (url, { repeat, srgb = true } = {}) => new Promise((ok, fail) => loader.load(url, t => {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -4164,29 +4164,75 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     t.anisotropy = STD ? 8 : 2; ok(t);
   }, undefined, () => fail(new Error('画像を読み込めませんでした: ' + url))));
 
-  // caustics: soft wandering bright veins, scaled for a 150 cm tank, weaker deeper down
-  const CAUSTIC = `
-    uniform float uTime; uniform float uCaustic; varying vec3 vWorldC;
+  // ---------- underwater look: custom shader chunks shared by everything in or behind the tank ----------
+  // underwater(): along the view ray's path through the water box (from where it enters, at the glass or the surface,
+  // to the point) red is absorbed fastest and lit-water haze builds up, brighter toward the surface; light reaching a
+  // point inside has come down through (surface - y) of water. Linear colour, per metre. The back screen behind the
+  // tank gets the whole path. Caustics: a network of bright lines from the moving surface, projected down along the
+  // sun and added to the direct (sun) light only, so they stay out of shadows: two layers of moving cells (standard)
+  // or crossed waves (light).
+  const SUN_DIR = new THREE.Vector3(0.25, 1.6, 0.5).normalize();
+  const waterU = {
+    uBox: { value: new THREE.Vector3(W / 2, WL, D / 2) }, uSunDir: { value: SUN_DIR },
+    uAbsorb: { value: new THREE.Vector3(0.30, 0.09, 0.08) }, uHaze: { value: new THREE.Color(0x36595a) }, uHazeK: { value: 0.18 },
+  };
+  const WATER = `
+    uniform vec3 uBox; uniform vec3 uSunDir; uniform vec3 uAbsorb; uniform vec3 uHaze; uniform float uHazeK;
+    uniform float uTime; uniform float uCaustic;
+    float inWater(vec3 P){ return step(P.y, uBox.y) * step(abs(P.x), uBox.x + 0.003) * step(abs(P.z), uBox.z + 0.003); }
+    vec3 underwater(vec3 col, vec3 P){
+      vec3 ro = cameraPosition, rd = P - ro; float len = max(length(rd), 1e-4); rd /= len;
+      vec3 inv = (step(0., rd) * 2. - 1.) / max(abs(rd), vec3(1e-5));
+      vec3 t0 = (vec3(-uBox.x, 0., -uBox.z) - ro) * inv, t1 = (uBox - ro) * inv, tn3 = min(t0, t1), tf3 = max(t0, t1);
+      float tn = max(max(tn3.x, tn3.y), max(tn3.z, 0.)), tf = min(min(tf3.x, tf3.y), min(tf3.z, len));
+      float d = max(tf - tn, 0.);
+      col *= mix(vec3(1.), exp(-uAbsorb * 0.5 * max(uBox.y - P.y, 0.)), inWater(P));
+      vec3 T = exp(-(uAbsorb + uHazeK) * d);
+      float ym = clamp((ro.y + rd.y * 0.5 * (tn + tf)) / uBox.y, 0., 1.);
+      return col * T + uHaze * (0.5 + 0.7 * ym) * (1. - T);
+    }
+#ifdef CAUSTIC_CELLS
+    vec2 cHash(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+    float cEdge(vec2 p, float t){                     // distance to the nearest border between slowly moving cells
+      vec2 g = floor(p), f = fract(p); float d1 = 8., d2 = 8.;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 o = vec2(float(i), float(j)), h = cHash(g + o);
+        vec2 r = o + 0.5 + 0.38 * sin(t * (0.5 + 0.6 * h.yx) + 6.2831 * h) - f;
+        float dd = dot(r, r);
+        if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+      }
+      return sqrt(d2) - sqrt(d1);
+    }
     float causticAt(vec2 p, float t){
-      float c = 0.;
-      c += sin(p.x*15. + t*0.8 + sin(p.y*12. - t*0.6)*1.6);
-      c += sin(p.y*17. - t*0.7 + sin(p.x*13. + t*0.5)*1.4);
+      vec2 q = p * 15. + 0.5 * vec2(sin(p.y * 9. + t * 0.6), sin(p.x * 8. - t * 0.5));
+      q += 0.22 * vec2(sin(q.y * 1.9 + t * 0.8), sin(q.x * 1.7 - t * 0.7));        // bend the cell borders
+      float a = cEdge(q, t * 0.9), b = cEdge(q * 1.43 + 3.7, t * 1.15);
+      float c = pow(1. - smoothstep(0., 0.22, a), 3.) * 0.75 + pow(1. - smoothstep(0., 0.18, b), 3.) * 0.5;
+      float blur = clamp(length(fwidth(q)) * 1.2 - 0.3, 0., 1.);     // far away the cells average out
+      return mix(c, 0.22, blur) * 1.6;
+    }
+#else
+    float causticAt(vec2 p, float t){
+      float c = sin(p.x*15. + t*0.8 + sin(p.y*12. - t*0.6)*1.6) + sin(p.y*17. - t*0.7 + sin(p.x*13. + t*0.5)*1.4);
       c = 1. - abs(c*0.5);
       return pow(clamp(c,0.,1.), 6.);
     }
+#endif
+    float causticUnder(vec3 P){
+      float dep = max(uBox.y - P.y, 0.);
+      vec2 cp = P.xz - uSunDir.xz / uSunDir.y * dep;
+      return uCaustic * causticAt(cp, uTime) * (1. - 0.45 * clamp(dep / uBox.y, 0., 1.)) * inWater(P);
+    }
 `;
-  const withCaustics = (material, key, upOnly) => {
-    material.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniformsCommon);
-      sh.vertexShader = 'varying vec3 vWorldC; varying vec3 vWorldNC;\n' + sh.vertexShader.replace('#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvWorldC = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldNC = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = 'varying vec3 vWorldNC;\n' + CAUSTIC + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        float cDepth = clamp((${WL.toFixed(4)} - vWorldC.y) / ${WL.toFixed(4)}, 0., 1.);
-        float cUp = ${upOnly ? 'smoothstep(-0.1, 0.7, vWorldNC.y)' : '1.'};
-        diffuseColor.rgb *= 1. + uCaustic * cUp * causticAt(vWorldC.xz, uTime) * (1. - 0.55*cDepth);`);
-    };
-    material.customProgramCacheKey = () => key;
-    return material;
+  // hook the chunk into a built-in material's shader (inside onBeforeCompile); caustics: how much they brighten its
+  // sun light (0: none)
+  const addWater = (sh, caustics) => {
+    Object.assign(sh.uniforms, uniformsCommon, waterU);
+    sh.vertexShader = 'varying vec3 vWaterP;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\nvWaterP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = (STD ? '#define CAUSTIC_CELLS\n' : '') + 'varying vec3 vWaterP;\n' + WATER + sh.fragmentShader
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (caustics ? `reflectedLight.directDiffuse *= 1. + ${caustics.toFixed(2)} * causticUnder(vWaterP);` : ''))
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = underwater(gl_FragColor.rgb, vWaterP);\n#include <tonemapping_fragment>');
   };
 
   // closed sand bed: top follows ground(), sides and bottom closed; UVs from world position (1 tile = 20 cm)
@@ -4215,13 +4261,63 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
   let sandMat;
   async function buildTank() {
     const sandT = await tex(A.textures.sand);
-    sandMat = withCaustics(new THREE.MeshStandardMaterial({ map: sandT, color: 0x9c9c9c, bumpMap: sandT, bumpScale: 1.2, roughness: 0.92 }), 'sand', false);
+    sandMat = new THREE.MeshStandardMaterial({ map: sandT, color: 0x9c9c9c, bumpMap: sandT, bumpScale: 1.2, roughness: 0.92 });
+    sandMat.onBeforeCompile = sh => {
+      addWater(sh, 1);
+      // garnet grains: here and there a facet catches the sun and glints (only in sunlight; fades where a grain is
+      // smaller than a pixel, so the far sand does not shimmer)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { vec2 gc = floor(vWaterP.xz / 0.0018);
+          vec3 hh = fract(sin(vec3(dot(gc, vec2(127.1, 311.7)), dot(gc, vec2(269.5, 183.3)), dot(gc, vec2(419.2, 371.9)))) * 43758.5453);
+          vec3 gn = normalize(vec3(hh.x - 0.5, 1.1, hh.y - 0.5)), Vw = normalize(cameraPosition - vWaterP);
+          float g = pow(max(dot(gn, normalize(Vw + uSunDir)), 0.), 260.) * step(0.7, hh.z);
+          float fade = 1. - smoothstep(0.5, 1.3, length(fwidth(vWaterP.xz)) / 0.0018);
+          float lit = clamp(3. * dot(reflectedLight.directDiffuse, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 1e-3), 0., 1.);
+          reflectedLight.directSpecular += vec3(1., 0.55, 0.5) * g * fade * lit * 3.; }`);
+    };
+    sandMat.customProgramCacheKey = () => 'sand-water';
     const sand = new THREE.Mesh(sandGeometry(), sandMat); sand.receiveShadow = true; scene.add(sand);
     // back screen: one-sided, facing the front, just behind the back glass (seen through from behind the tank)
-    const bs = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: backScreenTexture(), side: THREE.FrontSide }));
+    const bsMat = new THREE.MeshBasicMaterial({ map: backScreenTexture(), side: THREE.FrontSide });
+    bsMat.onBeforeCompile = sh => addWater(sh, 0); bsMat.customProgramCacheKey = () => 'backscreen-water';
+    const bs = new THREE.Mesh(new THREE.PlaneGeometry(W, H), bsMat);
     bs.position.set(0, H / 2, -D / 2 - 0.006); scene.add(bs);
-    // glass panes and dark trims
-    const glassMat = new THREE.MeshBasicMaterial({ color: 0xcfe2e6, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
+    // glass panes: a Fresnel reflection of a dim room (stronger at grazing angles, as on the side panes seen from the
+    // front) and the green cut edge of thick float glass along each pane's border; premultiplied so the reflection
+    // adds light while the pane itself dims what is behind it only a little
+    const glassMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { uBox: waterU.uBox, uH: { value: H }, uHaze: waterU.uHaze, uGround: { value: ground(0, 0) } },
+      vertexShader: `varying vec3 vP; varying vec3 vN;
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform vec3 uBox; uniform float uH; uniform vec3 uHaze; uniform float uGround; varying vec3 vP; varying vec3 vN;
+        void main(){
+          vec3 V = normalize(cameraPosition - vP), N = normalize(vN); N *= dot(N, V) < 0. ? -1. : 1.;
+          float c = clamp(dot(N, V), 0., 1.); float F = 0.04 + 0.96 * pow(1. - c, 5.);
+          vec3 R = reflect(-V, N);
+          vec3 room = mix(vec3(0.012, 0.014, 0.016), vec3(0.11, 0.12, 0.125), smoothstep(-0.15, 0.75, R.y));
+          room += vec3(0.55, 0.57, 0.6) * pow(max(dot(R, normalize(vec3(-0.45, 0.5, 0.74))), 0.), 30.);
+          bool fb = abs(abs(vP.z) - uBox.z) < abs(abs(vP.x) - uBox.x);
+          float e = min(fb ? uBox.x - abs(vP.x) : uBox.z - abs(vP.z), min(vP.y, uH - vP.y));
+          // a pane seen from the water side (the far panes, or any pane when watching from inside): glass meets water,
+          // not air - a much weaker reflection, and its cut edge is not lit up
+          vec3 nOut = fb ? vec3(0., 0., sign(vP.z)) : vec3(sign(vP.x), 0., 0.);
+          float fromAir = step(0., dot(nOut, cameraPosition - vP));
+          F *= mix(0.12, 1., fromAir);
+          float edge = (1. - smoothstep(0.003, 0.008, e)) * fromAir;
+          vec3 col = room * F + vec3(0.045, 0.09, 0.07) * edge;
+          float a = F * 0.85 + edge * 0.2 + 0.02;
+          // below the water line, seen through the water at a steep angle (past about 49 degrees from the pane's
+          // normal) the pane reflects totally, like a mirror of the tank: shown as the lit water above and the dark
+          // sand at the bottom, so the end panes do not look like holes into the room
+          float tir = (1. - fromAir) * step(vP.y, uBox.y) * (1. - smoothstep(0.58, 0.7, abs(dot(nOut, V))));
+          vec3 inside = mix(vec3(0.03, 0.016, 0.016), uHaze * (0.18 + 0.34 * vP.y / uBox.y), smoothstep(uGround - 0.01, uGround + 0.03, vP.y));
+          col = mix(col, inside, tir); a = mix(a, 0.7, tir);
+          gl_FragColor = vec4(col, clamp(a, 0., 1.));
+          #include <colorspace_fragment>
+        }`,
+    });
     for (const [w, h, x, y, z, ry] of [[W, H, 0, H / 2, D / 2, 0], [D, H, -W / 2, H / 2, 0, Math.PI / 2], [D, H, W / 2, H / 2, 0, Math.PI / 2], [W, H, 0, H / 2, -D / 2, 0]]) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 4; scene.add(m);
     }
@@ -4399,10 +4495,31 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
       transformed.z += wave + trail + edge;
     }
     if (aPart > 0.5 && aPart < 5.5) vFinA = mix(1., 0.5, smoothstep(0.15, 1., aW));`;
+  const fishShadeU = { uEnvLo: { value: new THREE.Color(0x2a4144) }, uEnvHi: { value: new THREE.Color(0xe4f0ef) }, uSilver: { value: 0.55 } };
   function fishMaterial(map, u, fin) {
     const m = new THREE.MeshPhongMaterial({ map, specular: 0x8c949a, shininess: 38, side: THREE.DoubleSide, transparent: fin, depthWrite: !fin });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u);
+      addWater(sh, 0.45);
+      Object.assign(sh.uniforms, u, fishShadeU);
+      sh.fragmentShader = 'uniform vec3 uEnvLo; uniform vec3 uEnvHi; uniform float uSilver;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {
+          // silver arowana skin: the guanine platelets in the large scales act as small mirrors. They pick up the bright
+          // surface overhead and the darker water around (more toward the outline of the body); scale centres - the
+          // bright parts of the texture - reflect most, and thin-film colours (pink, gold, blue-green) shift with the
+          // angle. Highlights take the same colours.
+          vec3 Vv = normalize(vViewPosition);
+          float nv = clamp(dot(normal, Vv), 0., 1.);
+          vec3 Rw = (vec4(reflect(-Vv, normal), 0.) * viewMatrix).xyz;
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.3 * nv + 0.6 * lum));
+          vec3 tint = mix(vec3(1.), film, 0.35);
+          vec3 env = mix(uEnvLo, uEnvHi, smoothstep(-0.3, 0.9, Rw.y));
+          float skin = vPart < 0.5 ? 1. : 0.3;
+          reflectedLight.indirectSpecular += env * tint * (0.2 + 0.6 * pow(1. - nv, 3.)) * smoothstep(0.06, 0.45, lum) * uSilver * skin;
+          reflectedLight.directSpecular *= tint;
+          // thin fins and barbels: sunlight through the membrane when the sun is behind them (as seen from here)
+          reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * max(-dot(normal, directionalLights[0].direction), 0.) * (1. - skin) * 0.7 * RECIPROCAL_PI;
+        }`);
       sh.vertexShader = FISH_VERT + sh.vertexShader.replace('#include <begin_vertex>', FISH_BEGIN);
       sh.fragmentShader = 'varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         ${fin ? 'diffuseColor.a *= vFinA;' : `
@@ -4413,7 +4530,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         if (vPart > 6.5) gl_FragColor.rgb = mix(mix(vec3(0.30, 0.14, 0.14), vec3(0.09, 0.035, 0.035), smoothstep(0., 0.2, vW)), vec3(0.012, 0.005, 0.005), smoothstep(0.2, 0.65, vW));`);
     };
-    m.customProgramCacheKey = () => fin ? 'arowana-fin' : 'arowana-body';
+    m.customProgramCacheKey = () => fin ? 'arowana-fin-water' : 'arowana-body-water';
     return m;
   }
   async function loadFish(f, i) {
@@ -4509,6 +4626,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
         uTime: uniformsCommon.uTime, uRefr: { value: STD ? rtRefr.texture : null }, uRefl: { value: STD ? rtRefl.texture : null },
         uReflVP: { value: new THREE.Matrix4() }, uRes: { value: res }, uUseRT: { value: STD ? 1 : 0 },
         uTint: { value: new THREE.Color(0x9cc6c8) }, uSky: { value: new THREE.Color(0x3a454d) }, uHalf: { value: new THREE.Vector2(W / 2, D / 2) },
+        uCaustic: uniformsCommon.uCaustic, ...waterU,
       },
       vertexShader: `
         uniform float uTime; uniform mat4 uReflVP; varying vec3 vW; varying vec4 vReflClip; varying vec3 vN;
@@ -4521,14 +4639,25 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
           vW = w.xyz; vReflClip = uReflVP * w;
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
-      fragmentShader: `
-        uniform sampler2D uRefr; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uUseRT; uniform float uTime;
+      fragmentShader: WATER + `
+        uniform sampler2D uRefr; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uUseRT;
         uniform vec3 uTint; uniform vec3 uSky; uniform vec2 uHalf;
         varying vec3 vW; varying vec4 vReflClip; varying vec3 vN;
         void main(){
           vec3 V = normalize(cameraPosition - vW);
           bool above = cameraPosition.y > vW.y;
-          vec3 N = above ? vN : -vN;
+          // fine ripples (2-4 cm) on top of the mesh waves, per pixel: they break the highlights into small glints and
+          // bend the refraction only a little; they fade where a ripple would be smaller than a few pixels
+          float rf = 1. - smoothstep(0.002, 0.006, length(fwidth(vW.xz)));
+          vec2 q = vW.xz, rp = vec2(0.);
+          for (int k = 0; k < 4; k++) {                          // four ripple trains in different directions
+            float fk = float(k), a = 0.35 + 0.8 * fk, kk = 170. + 41. * fk;
+            vec2 dk = vec2(cos(a), sin(a));
+            rp += dk * cos(dot(dk, q) * kk + uTime * (2.6 + 0.5 * fk) + fk * 1.7) * (1. - 0.15 * fk);
+          }
+          rp *= 0.022 * rf;
+          vec3 vNd = normalize(vN + vec3(rp.x, 0., rp.y));
+          vec3 N = above ? vNd : -vNd;
           float cosT = clamp(abs(dot(V, N)), 0., 1.);
           vec2 sUV = gl_FragCoord.xy / uRes;
           vec2 off = vN.xz * 0.35;
@@ -4544,10 +4673,11 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
             col = mix(mix(refr, uSky, .25), refl, max(tir, 0.2));
           }
           vec3 L = normalize(vec3(0.25, 1.6, 0.5));
-          float spec = pow(max(dot(reflect(-L, vN), V), 0.), 120.);
-          col += spec * 0.4;
+          float spec = pow(max(dot(reflect(-L, vNd), V), 0.), 260.);
+          col += spec * 0.6;
           vec2 edge = uHalf - abs(vW.xz);                          // meniscus: a fine bright line along the glass
           col += 0.16 * (1. - smoothstep(0.0, 0.006, min(edge.x, edge.y)));
+          col = underwater(col, vW);                               // seen from below through the water
           gl_FragColor = vec4(col, uUseRT > .5 ? 1. : 0.22 + 0.4 * (1. - cosT));
           #include <colorspace_fragment>
         }`,
@@ -4557,6 +4687,58 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     return res;
   }
   let surfRes;
+
+  // ---------- light shafts ----------
+  // Sunlight under the surface shows as soft shafts, a little steeper than the sun (refraction at the surface), that
+  // drift and brighten and fade as the waves pass. Each shaft is a ribbon turned toward the camera about its own axis
+  // (so it never shows edge-on), fading with depth and when seen end-on from above; added to what is behind it,
+  // without writing depth, so fish and wood in front hide it.
+  function buildShafts() {
+    const n = STD ? 14 : 7, aC = [], aS = [], aV = [], aSeed = [], aWid = [], idx = [];
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // same shafts every time
+    for (let k = 0; k < n; k++) {
+      const x = (rnd() - 0.5) * (W - 0.24), z = (rnd() - 0.5) * (D - 0.2), w = 0.05 + 0.1 * rnd(), sd = rnd();
+      for (const [side, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { aC.push(x, WL - 0.003, z); aS.push(side); aV.push(v); aSeed.push(sd); aWid.push(w); }
+      const b = k * 4; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 12), 3));
+    g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 1));
+    g.setAttribute('aV', new THREE.Float32BufferAttribute(aV, 1)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(aSeed, 1));
+    g.setAttribute('aWid', new THREE.Float32BufferAttribute(aWid, 1)); g.setIndex(idx);
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uBox: waterU.uBox, uSunDir: waterU.uSunDir, uTime: uniformsCommon.uTime, uShaft: { value: 0.07 } },
+      vertexShader: `
+        attribute vec3 aC; attribute float aS; attribute float aV; attribute float aSeed; attribute float aWid;
+        uniform vec3 uBox; uniform vec3 uSunDir; uniform float uTime;
+        varying float vS; varying float vV; varying float vSeed; varying float vFace;
+        void main(){
+          vec3 axis = -normalize(vec3(uSunDir.x * 0.75, uSunDir.y, uSunDir.z * 0.75));
+          vec3 top = aC + vec3(0.012 * sin(uTime * 0.21 + aSeed * 17.), 0., 0.01 * sin(uTime * 0.17 + aSeed * 29.));
+          vec3 c = top + axis * aV * (uBox.y - 0.02) / -axis.y * (0.7 + 0.3 * aSeed);
+          vec3 toCam = normalize(cameraPosition - c), side = cross(axis, toCam);
+          float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(1., 0., 0.);
+          vec3 p = c + side * aS * aWid * (0.5 + 0.35 * aV);              // a little wider with depth
+          p.x = clamp(p.x, -uBox.x + 0.003, uBox.x - 0.003); p.z = clamp(p.z, -uBox.z + 0.003, uBox.z - 0.003);
+          vS = aS; vV = aV; vSeed = aSeed; vFace = sl;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+        }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uShaft;
+        varying float vS; varying float vV; varying float vSeed; varying float vFace;
+        void main(){
+          float across = 1. - vS * vS; across *= across;
+          float streak = 0.55 + 0.45 * sin(vS * 7.3 + vSeed * 40. + uTime * 0.37) * sin(vS * 3.1 - uTime * 0.23 + vSeed * 9.);
+          float breathe = 0.5 + 0.5 * sin(uTime * (0.35 + 0.3 * vSeed) + vSeed * 31.);
+          float along = smoothstep(0., 0.08, vV) * (1. - smoothstep(0.3, 1., vV));
+          float a = uShaft * across * streak * (0.3 + 0.7 * breathe) * along * smoothstep(0.1, 0.5, vFace);
+          gl_FragColor = vec4(vec3(0.85, 0.97, 1.) * a, 1.);
+        }`,
+    });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
+    return mesh;
+  }
 
   // ---------- camera & views ----------
   const controls = new THREE.OrbitControls(camera, canvas);
@@ -4766,19 +4948,16 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
         const m = new THREE.MeshStandardMaterial({ map, roughness: 0.86 });
         m.userData.isWood = true;
         m.onBeforeCompile = sh => {
-          Object.assign(sh.uniforms, uniformsCommon);
-          sh.vertexShader = 'varying vec3 vObjP; varying vec3 vObjN; varying vec3 vWorldC;\n' + sh.vertexShader
-            .replace('#include <uv_vertex>', '#include <uv_vertex>\nvObjP = position; vObjN = normal;')
-            .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldC = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-          sh.fragmentShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + CAUSTIC + sh.fragmentShader.replace('#include <map_fragment>', `
+          addWater(sh, 1);
+          sh.vertexShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + sh.vertexShader
+            .replace('#include <uv_vertex>', '#include <uv_vertex>\nvObjP = position; vObjN = normal;');
+          sh.fragmentShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
             vec3 bw = pow(abs(normalize(vObjN)), vec3(4.)); bw /= (bw.x + bw.y + bw.z);
             vec3 P = vObjP / 0.16;
             vec4 tri = texture2D(map, P.zy) * bw.x + texture2D(map, P.xz) * bw.y + texture2D(map, P.xy) * bw.z;
-            diffuseColor *= tri;
-            float cDepth = clamp((${WL.toFixed(4)} - vWorldC.y) / ${WL.toFixed(4)}, 0., 1.);
-            diffuseColor.rgb *= 1. + uCaustic * smoothstep(-0.1, 0.7, normalize(vObjN).y) * causticAt(vWorldC.xz, uTime) * (1. - 0.55*cDepth);`);
+            diffuseColor *= tri;`);
         };
-        m.customProgramCacheKey = () => 'wood-triplanar';
+        m.customProgramCacheKey = () => 'wood-triplanar-water';
         return m;
       };
       woodMats = { dark: woodMat(darkT), weathered: woodMat(greyT) };
@@ -4788,7 +4967,10 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
       const fernT = await tex(A.models.microsorum.texture); fernT.flipY = false; fernT.wrapS = fernT.wrapT = THREE.ClampToEdgeWrapping;
       fernMat = new THREE.MeshStandardMaterial({ map: fernT, roughness: 0.75, side: THREE.DoubleSide });
       fernMat.onBeforeCompile = sh => {
-        Object.assign(sh.uniforms, uniformsCommon);
+        addWater(sh, 0.8);
+        // thin leaves: some sunlight comes through when the sun is behind them (as seen from here)
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * max(-dot(normal, directionalLights[0].direction), 0.) * 0.45 * RECIPROCAL_PI;`);
         sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           vec4 wp0 = modelMatrix * vec4(0., 0., 0., 1.);
           float k = smoothstep(0.08, 0.75, position.y); k *= k;
@@ -4796,14 +4978,14 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
           transformed.x += k * 0.035 * sin(uTime * 0.8 + ph + position.y * 2.5);
           transformed.z += k * 0.025 * sin(uTime * 0.63 + ph * 1.3 + position.x * 3.);`);
       };
-      fernMat.customProgramCacheKey = () => 'fern-sway';
+      fernMat.customProgramCacheKey = () => 'fern-sway-water';
       await buildTank();
       for (const o of woods) await makeWood(o);
       const sel = $('obj-select');
       for (const o of approved) sel.append(new Option(editables.get(o.id).label, o.id));
       if (loadSaved()) flash('前回の配置を読み込みました');
       applyState();
-      surfRes = buildWater();
+      surfRes = buildWater(); buildShafts();
       resize(); setView('front');
       addEventListener('resize', resize);
       say('アロワナを呼んでいます…');

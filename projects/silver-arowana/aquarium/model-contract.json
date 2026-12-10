@@ -25,6 +25,8 @@
     "normal/light modes render without console errors (headless Chromium, SwiftShader)",
     "close-up watch view",
     "two swim loops, every fish vertex with the shader bend and the fin motion: no wood/fern vertex within 3 cm, 1.4 cm from the front/back glass, 3.4 cm below the surface",
-    "mouth open, seen from above and the front: no skin showing through the cavity walls"
-  ]
+    "mouth open, seen from above and the front: no skin showing through the cavity walls",
+    "v7 shading: standard/light render without console errors; front, oblique, top, close watch, close-ups of sand/fern/glass corner/surface from below"
+  ],
+  "shading": "Phong with custom chunks: silver mirror reflection of the water surface above and the water around (Fresnel-weighted, strongest on the bright scale centres of the texture), angle-dependent thin-film tint (pink/gold/blue-green) on that reflection and the highlights, back-light through fins and barbels; shared underwater chunk (absorption/haze along the view path in the water, depth dimming) and caustics on the sun light"
 }

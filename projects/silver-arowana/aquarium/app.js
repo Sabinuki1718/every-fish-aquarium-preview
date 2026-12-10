@@ -175,10 +175,10 @@
         { vec2 gc = floor(vWaterP.xz / 0.0018);
           vec3 hh = fract(sin(vec3(dot(gc, vec2(127.1, 311.7)), dot(gc, vec2(269.5, 183.3)), dot(gc, vec2(419.2, 371.9)))) * 43758.5453);
           vec3 gn = normalize(vec3(hh.x - 0.5, 1.1, hh.y - 0.5)), Vw = normalize(cameraPosition - vWaterP);
-          float g = pow(max(dot(gn, normalize(Vw + uSunDir)), 0.), 260.) * step(0.7, hh.z);
+          float g = pow(max(dot(gn, normalize(Vw + uSunDir)), 0.), 400.) * step(0.9, hh.z);
           float fade = 1. - smoothstep(0.5, 1.3, length(fwidth(vWaterP.xz)) / 0.0018);
           float lit = clamp(3. * dot(reflectedLight.directDiffuse, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 1e-3), 0., 1.);
-          reflectedLight.directSpecular += vec3(1., 0.55, 0.5) * g * fade * lit * 3.; }`);
+          reflectedLight.directSpecular += vec3(1., 0.42, 0.38) * g * fade * lit * 2.2; }`);
     };
     sandMat.customProgramCacheKey = () => 'sand-water';
     const sand = new THREE.Mesh(sandGeometry(), sandMat); sand.receiveShadow = true; scene.add(sand);
@@ -334,11 +334,13 @@
   // aPart: 0 body, 1 dorsal, 2 anal, 3 caudal, 4 pectoral, 5 pelvic, 6 barbel, 7 mouth cavity.
   // aJaw: 0 head, 1 lower jaw (cut free along the gape by tools/mouth_cut.py), 0.5 the cavity's inner line.
   // aFin (dorsal/anal/caudal): x = 0 at the fin base .. 1 at its margin, y = distance from the base (tools/make_fish.py).
+  // aEye: +w on the left (+z) eyeball cap, -w on the right, 0 elsewhere (w 1 over pupil and iris, 0 at the cap's edge).
   // All motion is per-fish uniforms.
   const fishes = [];
   const FISH_VERT = `
-    attribute float aW; attribute float aPart; attribute float aJaw; attribute vec2 aFin; varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;
+    attribute float aW; attribute float aPart; attribute float aJaw; attribute vec2 aFin; attribute float aEye; varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;
     uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT; uniform float uFinPh; uniform float uFinA;
+    uniform vec3 uEyeCL; uniform vec3 uEyeCR; uniform vec2 uGazeL; uniform vec2 uGazeR;
     uniform vec3 uPecL; uniform vec3 uPecR; uniform vec3 uPelL; uniform vec3 uPelR;
     vec3 hingeX(vec3 p, vec3 r, float ang){       // rotate about a line along x through r (fin root)
       vec2 q = p.yz - r.yz; float c = cos(ang), s = sin(ang);
@@ -347,6 +349,16 @@
 `;
   const FISH_BEGIN = `#include <begin_vertex>
     float side = transformed.z >= 0. ? 1. : -1.;
+    // eyes: the eyeball cap turns about the centre of the sphere its surface fits (so it neither sinks nor bulges) by the
+    // gaze (x: forward > 0, y: up > 0, radians, in head coordinates), less toward the cap's edge
+    if (aEye != 0.) {
+      float sd = sign(aEye); vec2 g = (sd > 0. ? uGazeL : uGazeR) * abs(aEye);
+      vec3 c = sd > 0. ? uEyeCL : uEyeCR;
+      float a = -sd * g.x, b = -sd * g.y;
+      mat3 R = mat3(1., 0., 0., 0., cos(b), sin(b), 0., -sin(b), cos(b)) * mat3(cos(a), 0., -sin(a), 0., 1., 0., sin(a), 0., cos(a));
+      transformed = c + R * (transformed - c);
+      vNormal = normalize(normalMatrix * (R * objectNormal));
+    }
     vFinA = 1.;
     if (aPart > 3.5 && aPart < 4.5) {          // pectoral: rows down/back from its root line, tips lagging
       vec3 r = side > 0. ? uPecL : uPecR;
@@ -447,7 +459,7 @@
     map.flipY = false; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;   // glTF UVs
     const pos = new THREE.Float32BufferAttribute(data.p, 3), nor = new THREE.Float32BufferAttribute(data.n, 3), uvA = new THREE.Float32BufferAttribute(data.uv, 2);
     const wA = new THREE.Float32BufferAttribute(data.w, 1), pA = new THREE.Float32BufferAttribute(data.part, 1), jA = new THREE.Float32BufferAttribute(data.jaw, 1);
-    const fA = new THREE.Float32BufferAttribute(data.fin, 2);
+    const fA = new THREE.Float32BufferAttribute(data.fin, 2), eA = new THREE.Float32BufferAttribute(data.eye, 1);
     // split triangles: fin sheets (translucent toward their edges) and the opaque body
     const bodyIdx = [], finIdx = [];
     for (let k = 0; k < data.i.length; k += 3) {
@@ -455,11 +467,12 @@
       const isFin = [a, b, c].some(v => data.part[v] >= 1 && data.part[v] <= 5 && data.w[v] > 0.35);
       (isFin ? finIdx : bodyIdx).push(a, b, c);
     }
-    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setAttribute('aJaw', jA); g.setAttribute('aFin', fA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
+    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setAttribute('aJaw', jA); g.setAttribute('aFin', fA); g.setAttribute('aEye', eA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
     const v3 = a => new THREE.Vector3(...a);
     const h = data.hinge;
     const u = {
       uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uMouth: { value: 0 }, uGill: { value: 0 }, uFinT: { value: 0 }, uFinPh: { value: i * 2.1 }, uFinA: { value: 1 },
+      uEyeCL: { value: v3(data.eyes.L.centre) }, uEyeCR: { value: v3(data.eyes.R.centre) }, uGazeL: { value: new THREE.Vector2() }, uGazeR: { value: new THREE.Vector2() },
       uPecL: { value: v3(h.pectoralL.root) }, uPecR: { value: v3(h.pectoralR.root) }, uPelL: { value: v3(h.pelvicL.root) }, uPelR: { value: v3(h.pelvicR.root) },
     };
     const model = new THREE.Group();
@@ -468,7 +481,9 @@
     for (const m of [body, fins]) { m.frustumCulled = false; m.castShadow = STD; model.add(m); }
     const root = new THREE.Group(); root.add(model);
     root.scale.setScalar(f.length_cm * cm); root.rotation.order = 'YZX'; root.userData.fishId = f.id; scene.add(root);
-    fishes.push({ id: f.id, root, u, path: f.path, t: 0, held: false, phase: i * 1.3, breath: 0 });
+    let seed = 1013 + 7919 * i;                     // each fish its own, repeatable sequence of glances
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    fishes.push({ id: f.id, root, u, path: f.path, t: 0, held: false, phase: i * 1.3, breath: 0, rnd, eyeT: 0.5, gaze: { L: [0, 0], R: [0, 0] }, gazeTo: { L: [0, 0], R: [0, 0] } });
   }
   // upper-layer cruising loop through the open centre, between the two pieces of wood. The fish (55 cm) is nearly as
   // long as the tank is deep (60 cm), so it can only turn round near the middle of the depth: the loop is small and
@@ -509,6 +524,22 @@
     F.u.uFlap.value = -0.12 + 0.28 * (0.5 + 0.5 * Math.sin(F.phase)) * (0.6 + 0.4 * whim);
     F.u.uFlapLag.value = 0.08 * Math.sin(F.phase - 1.2);
     F.u.uPelv.value = 0.05 + 0.07 * (0.5 + 0.5 * Math.sin(F.phase * 0.7 + 0.8));
+    // eyes: hold a gaze for 1.2-4 s, then a quick jump (saccade, about 0.1 s) to the next. Arowanas, surface feeders,
+    // look up and forward more than down or back. Mostly both eyes together; now and then each goes its own way. In
+    // turns both lead into the turn (the eye on the outside looks forward). Within about 7-9 degrees, plus a faint tremor.
+    F.eyeT -= dt;
+    if (F.eyeT <= 0) {
+      F.eyeT = 1.2 + 2.8 * F.rnd();
+      const pick = () => [-0.07 + 0.19 * F.rnd(), -0.04 + 0.15 * F.rnd()];
+      F.gazeTo.L = pick(); F.gazeTo.R = F.rnd() < 0.25 ? pick() : F.gazeTo.L.slice();
+    }
+    const lead = F.held ? 0 : Math.max(-0.05, Math.min(0.05, (F.turn || 0) * 0.08));
+    for (const [k, sgn, U] of [['L', -1, F.u.uGazeL], ['R', 1, F.u.uGazeR]]) {
+      const g = F.gaze[k], to = F.gazeTo[k], q = Math.min(1, dt * 16);
+      g[0] += (to[0] + sgn * lead - g[0]) * q; g[1] += (to[1] - g[1]) * q;
+      const tr = 0.004 * Math.sin(T * 2.3 + F.phase + sgn), tp = 0.003 * Math.sin(T * 1.7 + 2 * sgn);
+      U.value.set(Math.max(-0.12, Math.min(0.16, g[0] + tr)), Math.max(-0.07, Math.min(0.13, g[1] + tp)));
+    }
     // breathing: mouth opens (water in), closes, then the gill covers flare (water out); depth varies slowly
     F.breath += dt * 2.4;
     const deep = 0.75 + 0.25 * Math.sin(T * 0.17 + 1.3);

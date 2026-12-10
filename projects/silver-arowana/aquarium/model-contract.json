@@ -19,14 +19,15 @@
     "translucency": "fin triangles drawn as a separate transparent mesh; alpha 1 at the root -> 0.5 at the edge (texture rays kept)"
   },
   "mouth_gill": "mouth: the mesh is cut along the gape measured on the model (tools/mouth_cut.py, one unbroken cut: barbel-root ring and split rule decided per welded position, so texture-seam twins cut alike: lips at y 0.047 down-back to the jaw joint (-0.368, -0.040)); the lower jaw with the barbels swings down about the joint and opens onto a mouth cavity (pale pink at the lips, dark toward the throat). Gill covers flare at their rear edge. Mouth and gills alternate on a breathing cycle.",
-  "eyes": "not animated (realistic gaze motion only when realistic style is explicitly requested)",
+  "eyes": "animated at runtime (user request 2026-12-10, realistic style requested earlier): per-vertex 'eye' weight (+left/-right eyeball cap, tools/make_fish.py eye_weights) and 'eyes' (fitted eyeball sphere centre/radius, pupil) in models/arowana.json; the cap turns about the sphere centre by the gaze in head coordinates: yaw forward +0.16 .. back -0.12 rad, pitch up +0.13 .. down -0.07 rad; saccades every 1.2-4 s (~0.1 s), faint tremor, mostly conjugate, sometimes independent, small lead into turns; no camera tracking. Fish Kit eye code could not be consulted (host blocked by the session's network settings): independent implementation following the model-contract gaze rules",
   "where": "all motion is runtime-only in the aquarium shader (per-fish uniforms); the GLB itself stays static (user-provided original kept unchanged)",
   "verified": [
     "normal/light modes render without console errors (headless Chromium, SwiftShader)",
     "close-up watch view",
     "two swim loops, every fish vertex with the shader bend and the fin motion: no wood/fern vertex within 3 cm, 1.4 cm from the front/back glass, 3.4 cm below the surface",
     "mouth open, seen from above and the front: no skin showing through the cavity walls",
-    "v7 shading: standard/light render without console errors; front, oblique, top, close watch, close-ups of sand/fern/glass corner/surface from below"
+    "v7 shading: standard/light render without console errors; front, oblique, top, close watch, close-ups of sand/fern/glass corner/surface from below",
+    "v8 eyes: gaze extremes from the side (both eyes), above and oblique: no sinking, bulging or tearing; 60 s run: values stay within limits, no NaN"
   ],
   "shading": "Phong with custom chunks: silver mirror reflection of the water surface above and the water around (Fresnel-weighted, strongest on the bright scale centres of the texture), angle-dependent thin-film tint (pink/gold/blue-green) on that reflection and the highlights, back-light through fins and barbels; shared underwater chunk (absorption/haze along the view path in the water, depth dimming) and caustics on the sun light"
 }

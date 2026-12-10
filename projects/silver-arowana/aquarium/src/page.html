@@ -34,11 +34,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .note{margin:0;font-size:12px;color:var(--ink-soft);line-height:1.6}
 #watch-bar{position:absolute;left:0;right:0;bottom:calc(var(--bar-h,64px) + 6px);display:flex;justify-content:center;gap:6px;pointer-events:none}
 #watch-bar button{pointer-events:auto}
-#info{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(320px,calc(100% - 24px));pointer-events:auto}
+#info{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(330px,calc(100% - 24px));pointer-events:auto}
 #info details{background:color-mix(in srgb,var(--sheet) 90%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #info summary{cursor:pointer;font-weight:600;font-size:15px;list-style-position:inside}
 #info .sci{font-style:italic;color:var(--ink-soft);font-size:13px;margin:4px 0 6px}
 #info p{margin:0;font-size:13px;line-height:1.7}
+#info summary .act{display:inline-block;white-space:nowrap;font-size:12.5px;color:var(--accent);margin-left:.7em}
+#info .act-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--ink-soft)}
+#info .act-row select{min-height:34px;padding:4px 10px;font-size:13px;max-width:100%}
 @media (max-width:600px){.sheet{max-height:34vh}}
 @media (max-width:600px){#info{top:auto;bottom:calc(var(--bar-h,64px) + 58px);left:12px;right:12px;width:auto}}
 #status{position:absolute;inset:0;display:grid;place-items:center;padding-inline:16px;text-align:center}
@@ -58,9 +61,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
   <div id="toast" role="status" hidden></div>
   <div id="info" hidden>
     <details id="info-box" open>
-      <summary id="info-name">シルバーアロワナ</summary>
+      <summary><span id="info-name">シルバーアロワナ</span><span class="act" id="info-act" aria-live="polite"></span></summary>
       <div class="sci" id="info-sci"></div>
       <p id="info-text"></p>
+      <div class="act-row"><label for="act-select">行動を選ぶ</label><select id="act-select"><option value="">おまかせ（自動）</option><option value="cruise">上層を周回</option><option value="surface">水面直下の見回り</option><option value="hover">ホバリング（胸鰭で静止）</option><option value="burst">急発進と滑空</option><option value="strike">水面の虫を狙う（演出）</option></select></div>
     </details>
   </div>
   <div id="watch-bar" hidden>

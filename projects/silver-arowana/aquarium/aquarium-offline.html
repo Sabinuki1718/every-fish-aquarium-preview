@@ -37,11 +37,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .note{margin:0;font-size:12px;color:var(--ink-soft);line-height:1.6}
 #watch-bar{position:absolute;left:0;right:0;bottom:calc(var(--bar-h,64px) + 6px);display:flex;justify-content:center;gap:6px;pointer-events:none}
 #watch-bar button{pointer-events:auto}
-#info{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(320px,calc(100% - 24px));pointer-events:auto}
+#info{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(330px,calc(100% - 24px));pointer-events:auto}
 #info details{background:color-mix(in srgb,var(--sheet) 90%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #info summary{cursor:pointer;font-weight:600;font-size:15px;list-style-position:inside}
 #info .sci{font-style:italic;color:var(--ink-soft);font-size:13px;margin:4px 0 6px}
 #info p{margin:0;font-size:13px;line-height:1.7}
+#info summary .act{display:inline-block;white-space:nowrap;font-size:12.5px;color:var(--accent);margin-left:.7em}
+#info .act-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--ink-soft)}
+#info .act-row select{min-height:34px;padding:4px 10px;font-size:13px;max-width:100%}
 @media (max-width:600px){.sheet{max-height:34vh}}
 @media (max-width:600px){#info{top:auto;bottom:calc(var(--bar-h,64px) + 58px);left:12px;right:12px;width:auto}}
 #status{position:absolute;inset:0;display:grid;place-items:center;padding-inline:16px;text-align:center}
@@ -62,9 +65,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
   <div id="toast" role="status" hidden></div>
   <div id="info" hidden>
     <details id="info-box" open>
-      <summary id="info-name">シルバーアロワナ</summary>
+      <summary><span id="info-name">シルバーアロワナ</span><span class="act" id="info-act" aria-live="polite"></span></summary>
       <div class="sci" id="info-sci"></div>
       <p id="info-text"></p>
+      <div class="act-row"><label for="act-select">行動を選ぶ</label><select id="act-select"><option value="">おまかせ（自動）</option><option value="cruise">上層を周回</option><option value="surface">水面直下の見回り</option><option value="hover">ホバリング（胸鰭で静止）</option><option value="burst">急発進と滑空</option><option value="strike">水面の虫を狙う（演出）</option></select></div>
     </details>
   </div>
   <div id="watch-bar" hidden>
@@ -4434,7 +4438,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
   const fishes = [];
   const FISH_VERT = `
     attribute float aW; attribute float aPart; attribute float aJaw; attribute vec2 aFin; attribute float aEye; varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;
-    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT; uniform float uFinPh; uniform float uFinA;
+    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT; uniform float uFinPh; uniform float uFinA; uniform float uPecBack;
     uniform vec3 uEyeCL; uniform vec3 uEyeCR; uniform vec2 uGazeL; uniform vec2 uGazeR;
     uniform vec3 uPecL; uniform vec3 uPecR; uniform vec3 uPelL; uniform vec3 uPelR;
     vec3 hingeX(vec3 p, vec3 r, float ang){       // rotate about a line along x through r (fin root)
@@ -4459,6 +4463,9 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
       vec3 r = side > 0. ? uPecL : uPecR;
       float ang = side * (uFlap * aW + uFlapLag * aW * aW);
       transformed = hingeX(transformed, r, ang);
+      // and swings back toward the flank (uPecBack > 0: laid back in a glide) or forward (< 0: braking, sculling)
+      vec2 q = transformed.xz - r.xz; float b = uPecBack * aW, cb = cos(b), sb = sin(b);
+      transformed.xz = r.xz + vec2(cb * q.x + sb * side * q.y, -sb * side * q.x + cb * q.y);
     } else if (aPart > 4.5 && aPart < 5.5) {   // pelvic: small spread and fold
       vec3 r = side > 0. ? uPelL : uPelR;
       transformed = hingeX(transformed, r, -side * uPelv * aW);
@@ -4566,7 +4573,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     const v3 = a => new THREE.Vector3(...a);
     const h = data.hinge;
     const u = {
-      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uMouth: { value: 0 }, uGill: { value: 0 }, uFinT: { value: 0 }, uFinPh: { value: i * 2.1 }, uFinA: { value: 1 },
+      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uMouth: { value: 0 }, uGill: { value: 0 }, uFinT: { value: 0 }, uFinPh: { value: i * 2.1 }, uFinA: { value: 1 }, uPecBack: { value: 0 },
       uEyeCL: { value: v3(data.eyes.L.centre) }, uEyeCR: { value: v3(data.eyes.R.centre) }, uGazeL: { value: new THREE.Vector2() }, uGazeR: { value: new THREE.Vector2() },
       uPecL: { value: v3(h.pectoralL.root) }, uPecR: { value: v3(h.pectoralR.root) }, uPelL: { value: v3(h.pelvicL.root) }, uPelR: { value: v3(h.pelvicR.root) },
     };
@@ -4578,68 +4585,192 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     root.scale.setScalar(f.length_cm * cm); root.rotation.order = 'YZX'; root.userData.fishId = f.id; scene.add(root);
     let seed = 1013 + 7919 * i;                     // each fish its own, repeatable sequence of glances
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    fishes.push({ id: f.id, root, u, path: f.path, t: 0, held: false, phase: i * 1.3, breath: 0, rnd, eyeT: 0.5, gaze: { L: [0, 0], R: [0, 0] }, gazeTo: { L: [0, 0], R: [0, 0] } });
+    let seedB = 4271 + 104729 * i;                  // and its own, repeatable sequence of behaviours
+    const rb = () => { seedB = (seedB * 48271) % 2147483647; return seedB / 2147483647; };
+    fishes.push({ id: f.id, root, u, geo: { p: data.p, part: data.part, jaw: data.jaw }, path: f.path, held: false, phase: i * 1.3, breath: 0, rnd, eyeT: 0.5, gaze: { L: [0, 0], R: [0, 0] }, gazeTo: { L: [0, 0], R: [0, 0] },
+      rb, b: { act: 'cruise', base: 'cruise', t: 0, dur: 9, pend: null, want: null }, ang: PATH.ph + i * 2.2, lift: 0, liftV: 0, hov: 0, look: 0, pant: 0, prevTs: 99 });
   }
   // upper-layer cruising loop through the open centre, between the two pieces of wood. The fish (55 cm) is nearly as
   // long as the tank is deep (60 cm), so it can only turn round near the middle of the depth: the loop is small and
   // centred (found by a search over loop shapes against the fish's real outline, the glass and the wood/fern points:
-  // about 1 cm from the front/back glass at the turns, about 5 cm from the wood, same speed and turn rate as before)
+  // about 1 cm from the front/back glass at the turns, about 5 cm from the wood, same speed and turn rate as before).
+  // a is the angle round the loop: a = 0 mid-front heading right, pi/2 the right-hand turn, pi mid-back heading left.
+  // lift (0-1) raises the loop to SURF_Y for the surface patrol (a bigger loop would not fit there either: the turns
+  // are limited by the depth of the tank, not by the wood).
   const PATH = { c: [0.035, 0.41, -0.008], a: [0.14, 0.015, 0.087], k: 0.006, w: 0.298, ph: 0.4 };
-  const pathAt = t => {
-    const u = PATH.w * t + PATH.ph;
-    const x = PATH.c[0] + PATH.a[0] * Math.sin(u) + PATH.k * Math.sin(2 * u + 0.7);
-    const y = PATH.c[1] + PATH.a[1] * Math.sin(0.5 * u + 1.1);
-    const z = PATH.c[2] + PATH.a[2] * Math.cos(u);
-    const dx = PATH.a[0] * Math.cos(u) * PATH.w + 2 * PATH.k * Math.cos(2 * u + 0.7) * PATH.w;
-    const dy = PATH.a[1] * 0.5 * Math.cos(0.5 * u + 1.1) * PATH.w, dz = -PATH.a[2] * Math.sin(u) * PATH.w;
-    return { p: [x, y, z], v: [dx, dy, dz] };
+  const SURF_Y = 0.452;          // body centre under the surface: the back and the dorsal fin about 1 cm below it
+  const pathAt = (a, lift = 0) => {
+    const wob = Math.sin(0.5 * a + 1.1);
+    const x = PATH.c[0] + PATH.a[0] * Math.sin(a) + PATH.k * Math.sin(2 * a + 0.7);
+    const y = PATH.c[1] + PATH.a[1] * wob * (1 - lift) + (SURF_Y - PATH.c[1]) * lift;
+    const z = PATH.c[2] + PATH.a[2] * Math.cos(a);
+    // derivatives: d by the loop angle, dl by the lift
+    const d = [PATH.a[0] * Math.cos(a) + 2 * PATH.k * Math.cos(2 * a + 0.7), PATH.a[1] * 0.5 * Math.cos(0.5 * a + 1.1) * (1 - lift), -PATH.a[2] * Math.sin(a)];
+    return { p: [x, y, z], d, dl: SURF_Y - PATH.c[1] - PATH.a[1] * wob };
   };
+
+  // ---------- behaviour ----------
+  // Silver arowanas live just under the surface of flooded forest and slow shore water and take insects at and above
+  // the surface (research.md, FishBase). Here the fish does one thing at a time: cruising the loop in the upper water
+  // or patrolling right under the surface (the two "bases"), and now and then hanging almost still on its pectoral
+  // fins, a short dash with a glide, or - only under the surface - a strike at the surface as if at an insect (a
+  // display: there is no food in the tank). Durations, odds, speeds and angles are display values chosen for watching,
+  // not measured from wild fish. Each extra starts only where the loop has room for it (windows on the loop angle).
+  const ACTS = { cruise: '上層を周回', surface: '水面直下の見回り', hover: 'ホバリング（胸鰭で静止）', burst: '急発進と滑空', strike: '水面の虫を狙う（演出）' };
+  const TC = 1.15;               // strike: seconds from the start to the moment the jaw reaches the surface
+  const inWin = (a, lo, hi) => { const m = ((a % Math.PI) + Math.PI) % Math.PI; return m >= lo && m <= hi; };   // both halves of the loop
+  const sstep = (a, b, x) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+  const EXTRA = {
+    hover: { ready: F => inWin(F.ang, Math.PI - 0.34, Math.PI - 0.12), dur: F => 5.5 + 4 * F.rb() },          // comes to rest mid-straight
+    burst: { ready: F => inWin(F.ang, Math.PI / 2 + 0.4, Math.PI / 2 + 0.7), dur: () => 4.2 },                // just out of a turn
+    strike: { ready: F => F.lift > 0.97 && inWin(F.ang, Math.PI - 0.5, Math.PI - 0.3), dur: () => 3.4 },       // reaches up mid-straight
+  };
+  function behave(F, dt) {
+    const B = F.b; B.t += dt;
+    if (!EXTRA[B.act]) {
+      if (B.pend) { if (EXTRA[B.pend].ready(F)) { B.act = B.pend; B.pend = null; B.t = 0; B.dur = EXTRA[B.act].dur(F); } }
+      else if (B.t > B.dur) plan(F);
+    } else if (B.t > B.dur) { B.act = B.base; B.t = 0; B.dur = B.want ? (EXTRA[B.want] ? 3 + 2 * F.rb() : 1e9) : 8 + 8 * F.rb(); }
+  }
+  function plan(F) {             // a base has run its time: queue an extra, or change between the upper water and the surface
+    const B = F.b, r = F.rb();
+    if (B.want) { if (EXTRA[B.want]) B.pend = B.want; else B.dur = 1e9; return; }
+    if (B.base === 'surface' ? r < 0.62 : r < 0.45) {
+      const q = F.rb();
+      B.pend = B.base === 'surface' ? (q < 0.55 ? 'strike' : q < 0.8 ? 'hover' : 'burst') : (q < 0.55 ? 'hover' : 'burst');
+    } else {
+      B.base = B.base === 'surface' ? (r < 0.88 ? 'cruise' : 'surface') : (r < 0.85 ? 'surface' : 'cruise');
+      B.act = B.base; B.t = 0; B.dur = 12 + 10 * F.rb();
+    }
+  }
+  function setWant(F, w) {       // the panel's choice: '' lets the fish choose; a base stays; an extra repeats
+    const B = F.b; B.want = ACTS[w] ? w : null;
+    if (!B.want) { if (!EXTRA[B.act]) B.dur = Math.min(B.dur, B.t + 4); return; }
+    if (!EXTRA[w]) { B.base = w; B.pend = null; if (!EXTRA[B.act]) { B.act = w; B.t = 0; B.dur = 1e9; } return; }   // an extra under way finishes first
+    if (w === 'strike') { B.base = 'surface'; if (!EXTRA[B.act]) B.act = 'surface'; }
+    B.pend = w;
+  }
+  const actLabel = F => F.held ? '止めています（観察用）' : F.b.pend === 'strike' && F.lift < 0.97 ? '水面へ浮上中（虫を狙う前）' : ACTS[F.b.act];
+  const ringU = { value: new THREE.Vector4(0, 0, -100, 0) };     // ripple ring on the surface: x, z, start time, strength
+  const snout = new THREE.Vector3();
+  function touchPoint(F) {       // where the head meets the surface: the highest head vertices as the shader draws them (jaw, curl)
+    F.root.updateMatrixWorld();
+    const G = F.geo, top = [];
+    for (let i = 0; i < G.p.length / 3; i++) {
+      if (G.p[3 * i] > -0.42 || G.part[i] > 5.5) continue;
+      let x = G.p[3 * i], y = G.p[3 * i + 1];
+      if (G.jaw[i] > 0) { const qx = x + 0.368, qy = y + 0.040, a = 0.30 * F.u.uMouth.value * G.jaw[i], c = Math.cos(a), sn = Math.sin(a); x = -0.368 + c * qx - sn * qy; y = -0.040 + sn * qx + c * qy; }
+      snout.set(x, y, G.p[3 * i + 2] + F.u.uTurn.value * 0.24 * (Math.max(0, x + 0.5) - 0.42) ** 2);
+      F.root.localToWorld(snout); top.push([snout.y, snout.x, snout.z, x]);
+    }
+    const mean = L => { const n = Math.min(12, L.length); let x = 0, z = 0; for (let k = 0; k < n; k++) { x += L[k][1] / n; z += L[k][2] / n; } return [x, z]; };
+    const a = mean(top.slice().sort((a, b) => b[0] - a[0])), b = mean(top.sort((a, b) => a[3] - b[3]));   // highest, and front-most (jaw tip)
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  }
+
   function updateFish(F, dt, T) {
-    if (!F.held) F.t += dt;
-    const { p, v } = pathAt(F.t), hs = Math.hypot(v[0], v[2]);
-    F.root.position.set(...p);
-    const yaw = Math.atan2(v[2], -v[0]);
+    const B = F.b;
+    if (!F.held) behave(F, dt);
+    // under the surface it patrols the straights more slowly, but takes the turns at the usual speed (the turn curl
+    // keeps its head and barbels clear of the front and back glass there)
+    const base = B.base === 'surface' ? 0.8 + 0.2 * Math.sin(F.ang) ** 2 : 1;
+    // hovering (and the stop button): slows to almost nothing on the pectoral fins
+    F.hov += ((F.held || (B.act === 'hover' && B.t < B.dur - 1.6) ? 1 : 0) - F.hov) * Math.min(1, dt * (F.held ? 2.5 : 1.1));
+    F.look += ((!F.held && B.act === 'hover' && B.t < B.dur - 1.6 ? 1 : 0) - F.look) * Math.min(1, dt * 1.1);
+    const hw = F.hov;
+    // burst: a few hard tail beats (0-0.8 s), then a glide with the fins laid back while the speed dies away
+    const tb = B.act === 'burst' ? B.t : 99, ts = B.act === 'strike' ? B.t : 99;
+    const push = tb < 99 ? sstep(0, 0.15, tb) * (1 - sstep(0.7, 0.9, tb)) : 0;
+    const glide = tb < 99 ? sstep(0.75, 0.95, tb) * (1 - sstep(3.0, 4.2, tb)) : 0;
+    // strike: slows and fixes its eyes up ahead (aim), beats hard and tilts the head up until the upper jaw reaches
+    // the surface with the mouth wide open (lunge), snaps it shut and flares the gill covers, then settles back
+    const aim = sstep(0, 0.5, ts) * (1 - sstep(TC + 0.3, TC + 1.0, ts));
+    const lunge = sstep(0.6, TC, ts) - sstep(TC + 0.25, TC + 1.6, ts);
+    const thrust = sstep(0.6, 0.75, ts) * (1 - sstep(TC - 0.1, TC + 0.1, ts));
+    let spd = base;
+    if (tb < 99) spd = base + (2.4 - base) * (tb < 0.85 ? sstep(0, 0.35, tb) : Math.exp(-(tb - 0.85) / 1.4)) * (1 - sstep(3.0, 4.2, tb));
+    spd += (0.5 - base) * aim + 1.3 * (sstep(0.6, 0.9, ts) - sstep(TC, TC + 0.6, ts));
+    spd = spd * (1 - hw) + (F.held ? 0 : 0.04) * hw;
+    // rising to the surface and back: a critically damped spring, so the climb starts and ends gently
+    F.liftV += ((B.base === 'surface' ? 1 : 0) - F.lift) * 0.30 * dt - F.liftV * 1.1 * dt;
+    F.lift += F.liftV * dt;
+    F.ang += PATH.w * spd * dt;
+    const P = pathAt(F.ang, F.lift), rate = PATH.w * spd;
+    const v = [P.d[0] * rate, P.d[1] * rate + P.dl * F.liftV * 1, P.d[2] * rate], hs = Math.hypot(v[0], v[2]);
+    const yaw = Math.atan2(P.d[2], -P.d[0]);
     let dyaw = yaw - (F.yaw ?? yaw); dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
-    F.yaw = yaw; F.turn = (F.turn ?? 0) * 0.94 + (dt > 0 && !F.held ? dyaw / dt : 0) * 0.06;
-    F.root.rotation.set(-0.25 * F.turn, yaw, -Math.atan2(v[1], hs) * 0.7);
-    const speed = F.held ? 0 : Math.hypot(...v);
-    // phases integrate with time (no jumps when speed changes); slower, smaller beats when held
-    F.u.uPhase.value += dt * (F.held ? 1.6 : 3.2 + 40 * speed + 3 * Math.abs(F.turn));
-    F.u.uAmp.value = F.held ? 0.006 : 0.016 + 0.06 * Math.min(Math.abs(F.turn), 0.5);
+    F.yaw = yaw; F.turn = (F.turn ?? 0) * 0.94 + (dt > 0 ? dyaw / dt : 0) * 0.06;
+    const pitch = Math.atan2(v[1], Math.max(hs, 0.03)) * 0.7 + 0.2 * Math.max(0, lunge) + 0.03 * hw;
+    // the highest of the jaw tip and the forehead (from the model) comes to the surface, within its small waves
+    const top = Math.max(0.275 * Math.sin(pitch) + 0.035 * Math.cos(pitch), 0.165 * Math.sin(pitch) + 0.063 * Math.cos(pitch));
+    const rise = lunge > 0 ? lunge * Math.max(0, 0.5505 - (P.p[1] + top)) : 0;
+    const look = F.look * 0.045 * Math.sin(T * 0.8 + F.phase * 0.2);      // hovering: the head swings slowly, looking about
+    F.root.position.set(P.p[0], P.p[1] + rise, P.p[2]);
+    F.root.rotation.set(-0.25 * F.turn, yaw + look, -pitch);
+    const speed = Math.hypot(...v);
+    // body wave: phases integrate with time (no jumps when the speed changes); small and slow when hovering, hard and
+    // fast in the burst and the lunge, almost still in the glide
+    const beat = 3.2 + 40 * speed + 3 * Math.abs(F.turn);
+    F.u.uPhase.value += dt * ((beat * (1 - hw) + 1.6 * hw) * (1 - glide) + 1.2 * glide + 8 * push + 6 * thrust);
+    let amp = (0.016 + 0.06 * Math.min(Math.abs(F.turn), 0.5)) * (1 - hw) + 0.006 * hw;
+    amp += (0.048 - amp) * Math.max(push, thrust);
+    amp += (0.005 - amp) * glide;
+    F.u.uAmp.value = amp;
     // turn bend: follows the yaw rate, with an extra kick while a turn is tightening
     const dTurn = dt > 0 ? (F.turn - (F.prevTurn ?? F.turn)) / dt : 0; F.prevTurn = F.turn;
     F.kick = (F.kick ?? 0) * 0.92 + dTurn * 0.08;
-    F.u.uTurn.value = F.held ? 0 : Math.max(-1.1, Math.min(1.1, F.turn * 1.8 + F.kick * 3));
-    F.u.uFinT.value += dt * (F.held ? 0.7 : 1);
-    // fan ripple: keeps time with the body wave while swimming; when held it goes on, slower and a little smaller
-    F.u.uFinPh.value += dt * (F.held ? 2.6 : 3.2 + 40 * speed + 3 * Math.abs(F.turn));
-    F.u.uFinA.value += ((F.held ? 0.8 : 1) - F.u.uFinA.value) * Math.min(1, dt * 2);
-    F.phase += dt * (F.held ? 0.9 : 1.5);
+    F.u.uTurn.value = Math.max(-1.1, Math.min(1.1, F.turn * 1.8 + F.kick * 3)) * (1 - hw) * (1 - 0.5 * Math.max(0, lunge));   // straighter in the lunge
+    F.u.uFinT.value += dt * (1 - 0.3 * hw);
+    // fan ripple: keeps time with the body wave; goes on slower when hovering (it holds the fish in place), calms in
+    // the glide and grows in the lunge
+    F.u.uFinPh.value += dt * ((beat * (1 - hw) + 2.6 * hw) * (1 - 0.6 * glide) + 6 * push + 4 * thrust);
+    F.u.uFinA.value += ((1 - 0.2 * hw - 0.4 * glide + 0.15 * thrust) - F.u.uFinA.value) * Math.min(1, dt * 2);
+    // pectorals: slow strokes when swimming; quicker, wider sculling when hovering; spread to steady the aim; laid
+    // back against the body in the glide. Pelvics follow.
+    F.phase += dt * (1.5 + 1.6 * hw);
     const whim = 0.5 + 0.5 * Math.sin(T * 0.23 + F.id.length);     // slow change in how wide the pectorals open
-    F.u.uFlap.value = -0.12 + 0.28 * (0.5 + 0.5 * Math.sin(F.phase)) * (0.6 + 0.4 * whim);
-    F.u.uFlapLag.value = 0.08 * Math.sin(F.phase - 1.2);
-    F.u.uPelv.value = 0.05 + 0.07 * (0.5 + 0.5 * Math.sin(F.phase * 0.7 + 0.8));
+    const st = 0.5 + 0.5 * Math.sin(F.phase);
+    let flap = (-0.12 + 0.28 * st * (0.6 + 0.4 * whim)) * (1 - hw) + (-0.2 + 0.3 * st) * hw;
+    flap += (-0.1 - flap) * aim * 0.7;
+    flap += (0.1 - flap) * glide;
+    F.u.uFlap.value = flap;
+    F.u.uPecBack.value = 0.12 * hw * Math.sin(F.phase + 0.8) - 0.3 * aim + 0.45 * glide;   // sculling strokes row fore and aft
+    F.u.uFlapLag.value = (0.08 + 0.06 * hw) * Math.sin(F.phase - 1.2) * (1 - glide);
+    F.u.uPelv.value = (0.05 + 0.07 * (0.5 + 0.5 * Math.sin(F.phase * 0.7 + 0.8)) + 0.05 * hw) * (1 - glide);
     // eyes: hold a gaze for 1.2-4 s, then a quick jump (saccade, about 0.1 s) to the next. Arowanas, surface feeders,
-    // look up and forward more than down or back. Mostly both eyes together; now and then each goes its own way. In
-    // turns both lead into the turn (the eye on the outside looks forward). Within about 7-9 degrees, plus a faint tremor.
-    F.eyeT -= dt;
+    // look up and forward more than down or back, more so under the surface; when hovering the glances come quicker.
+    // Mostly both eyes together; now and then each goes its own way. In turns both lead into the turn (the eye on the
+    // outside looks forward). Aiming at the surface and in the burst they fix ahead. Within about 7-9 degrees.
+    F.eyeT -= dt * (1 + 1.2 * F.look);
     if (F.eyeT <= 0) {
       F.eyeT = 1.2 + 2.8 * F.rnd();
-      const pick = () => [-0.07 + 0.19 * F.rnd(), -0.04 + 0.15 * F.rnd()];
+      const up = 0.04 * F.lift;
+      const pick = () => [-0.07 + 0.19 * F.rnd(), -0.04 + up + 0.15 * F.rnd()];
       F.gazeTo.L = pick(); F.gazeTo.R = F.rnd() < 0.25 ? pick() : F.gazeTo.L.slice();
     }
-    const lead = F.held ? 0 : Math.max(-0.05, Math.min(0.05, (F.turn || 0) * 0.08));
+    const fix = Math.max(aim, push), fixTo = aim >= push ? [0.1, 0.13] : [0.08, 0.02];
+    const lead = Math.max(-0.05, Math.min(0.05, (F.turn || 0) * 0.08)) * (1 - hw);
     for (const [k, sgn, U] of [['L', -1, F.u.uGazeL], ['R', 1, F.u.uGazeR]]) {
       const g = F.gaze[k], to = F.gazeTo[k], q = Math.min(1, dt * 16);
-      g[0] += (to[0] + sgn * lead - g[0]) * q; g[1] += (to[1] - g[1]) * q;
+      g[0] += ((to[0] + sgn * lead) * (1 - fix) + fixTo[0] * fix - g[0]) * q; g[1] += (to[1] * (1 - fix) + fixTo[1] * fix - g[1]) * q;
       const tr = 0.004 * Math.sin(T * 2.3 + F.phase + sgn), tp = 0.003 * Math.sin(T * 1.7 + 2 * sgn);
       U.value.set(Math.max(-0.12, Math.min(0.16, g[0] + tr)), Math.max(-0.07, Math.min(0.13, g[1] + tp)));
     }
-    // breathing: mouth opens (water in), closes, then the gill covers flare (water out); depth varies slowly
-    F.breath += dt * 2.4;
-    const deep = 0.75 + 0.25 * Math.sin(T * 0.17 + 1.3);
-    F.u.uMouth.value = deep * Math.pow(Math.max(0, Math.sin(F.breath)), 1.3);
-    F.u.uGill.value = deep * Math.pow(Math.max(0, Math.sin(F.breath - 1.9)), 1.3);
+    // breathing: mouth opens (water in), closes, then the gill covers flare (water out); depth varies slowly. Faster
+    // and deeper for a while after the burst or the strike, slower when hovering. The strike opens the mouth wide.
+    if (tb > 0.8 && tb < 99) F.pant = 1; else if (ts > TC && ts < 99) F.pant = Math.max(F.pant, 0.7);
+    F.pant = Math.max(0, F.pant - dt / 14);
+    F.breath += dt * 2.4 * (1 + 0.45 * F.pant) * (1 - 0.2 * hw);
+    let deep = 0.75 + 0.25 * Math.sin(T * 0.17 + 1.3); deep += (1 - deep) * F.pant;
+    deep *= 1 - 0.45 * sstep(0.2, 0.45, Math.abs(F.turn));      // shallower in the tightest part of a turn: the jaw (and the barbels on it) stays clear of the glass
+    const gape = 1.9 * sstep(0.85, TC, ts) * (1 - sstep(TC + 0.05, TC + 0.22, ts));
+    const flush = 1.25 * sstep(TC + 0.1, TC + 0.3, ts) * (1 - sstep(TC + 0.5, TC + 1.3, ts));
+    F.u.uMouth.value = Math.max(deep * Math.pow(Math.max(0, Math.sin(F.breath)), 1.3), gape);
+    F.u.uGill.value = Math.max(deep * Math.pow(Math.max(0, Math.sin(F.breath - 1.9)), 1.3), flush);
+    if (B.act === 'strike' && F.prevTs < TC && ts >= TC) {         // the upper jaw breaks the surface: a ring spreads from it
+      const c = touchPoint(F); ringU.value.set(c[0], c[1], T, 1);
+    }
+    F.prevTs = ts;
   }
 
   // ---------- water surface ----------
@@ -4657,7 +4788,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
         uTime: uniformsCommon.uTime, uRefr: { value: STD ? rtRefr.texture : null }, uRefl: { value: STD ? rtRefl.texture : null },
         uReflVP: { value: new THREE.Matrix4() }, uRes: { value: res }, uUseRT: { value: STD ? 1 : 0 },
         uTint: { value: new THREE.Color(0x9cc6c8) }, uSky: { value: new THREE.Color(0x3a454d) }, uHalf: { value: new THREE.Vector2(W / 2, D / 2) },
-        uCaustic: uniformsCommon.uCaustic, ...waterU,
+        uCaustic: uniformsCommon.uCaustic, uRing: ringU, ...waterU,
       },
       vertexShader: `
         uniform float uTime; uniform mat4 uReflVP; varying vec3 vW; varying vec4 vReflClip; varying vec3 vN;
@@ -4672,7 +4803,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
         }`,
       fragmentShader: WATER + `
         uniform sampler2D uRefr; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uUseRT;
-        uniform vec3 uTint; uniform vec3 uSky; uniform vec2 uHalf;
+        uniform vec3 uTint; uniform vec3 uSky; uniform vec2 uHalf; uniform vec4 uRing;
         varying vec3 vW; varying vec4 vReflClip; varying vec3 vN;
         void main(){
           vec3 V = normalize(cameraPosition - vW);
@@ -4687,11 +4818,18 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
             rp += dk * cos(dot(dk, q) * kk + uTime * (2.6 + 0.5 * fk) + fk * 1.7) * (1. - 0.15 * fk);
           }
           rp *= 0.022 * rf;
+          // rings where the fish's jaw broke the surface (strike): a packet of 3 cm ripples spreading at about 13 cm/s
+          vec2 ringN = vec2(0.); float age = uTime - uRing.z;
+          if (age > 0. && age < 4.5) {
+            vec2 dq = vW.xz - uRing.xy; float r = length(dq) + 1e-4, fr = 0.012 + 0.13 * age, sg = 0.018 + 0.028 * age;
+            ringN = dq / r * uRing.w * 0.3 * exp(-1.0 * age) * exp(-pow((r - fr) / sg, 2.)) * sin((r - fr) * 210.);
+            rp += ringN;
+          }
           vec3 vNd = normalize(vN + vec3(rp.x, 0., rp.y));
           vec3 N = above ? vNd : -vNd;
           float cosT = clamp(abs(dot(V, N)), 0., 1.);
           vec2 sUV = gl_FragCoord.xy / uRes;
-          vec2 off = vN.xz * 0.35;
+          vec2 off = vN.xz * 0.35 + ringN * 0.05;
           vec3 refr = uUseRT > .5 ? texture2D(uRefr, clamp(sUV + off, 0.001, .999)).rgb : uTint;
           vec3 col;
           if (above) {
@@ -4705,11 +4843,11 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
           }
           vec3 L = normalize(vec3(0.25, 1.6, 0.5));
           float spec = pow(max(dot(reflect(-L, vNd), V), 0.), 260.);
-          col += spec * 0.6;
+          col += spec * 0.6 + 0.35 * length(ringN);
           vec2 edge = uHalf - abs(vW.xz);                          // meniscus: a fine bright line along the glass
           col += 0.16 * (1. - smoothstep(0.0, 0.006, min(edge.x, edge.y)));
           col = underwater(col, vW);                               // seen from below through the water
-          gl_FragColor = vec4(col, uUseRT > .5 ? 1. : 0.22 + 0.4 * (1. - cosT));
+          gl_FragColor = vec4(col, uUseRT > .5 ? 1. : min(1., 0.22 + 0.4 * (1. - cosT) + 1.6 * length(ringN)));
           #include <colorspace_fragment>
         }`,
     });
@@ -4815,24 +4953,41 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     F.held = false; $('watch-stop').setAttribute('aria-pressed', 'false'); $('watch-stop').textContent = '止める';
     const info = INFO[F.id] || INFO.default;
     $('info-name').textContent = info[0]; $('info-sci').textContent = info[1]; $('info-text').textContent = info[2];
+    $('act-select').value = F.b.want || ''; shownAct = '';
     $('info').hidden = false; $('info-box').open = true;
+    // keep the fish clear of the info panel: move the camera and its target up or down together (same direction of
+    // view) so the fish sits in the free space above the panel (phones: panel low) or just below it (panel top right)
+    const cv = renderer.domElement.getBoundingClientRect(), r = $('info').getBoundingClientRect();
+    const top = (r.top - cv.top) / cv.height, bottom = (r.bottom - cv.top) / cv.height;
+    camera.updateMatrixWorld(); const fy = (1 - F.root.position.clone().project(camera).y) / 2;
+    const vis = 2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dy = top > 0.3 ? Math.max(0, fy - Math.max(0.22, top * 0.56)) * vis : -Math.max(0, Math.min(0.62, bottom + 0.09 / vis + 0.02) - fy) * vis;
+    if (dy) {
+      camera.position.y -= dy; controls.target.y -= dy;
+      camera.position.set(...LIB.clampWatchCamera(camera.position.toArray(), { w: W, d: D }, { margin: 0.03, floorY: 0.1 }));
+      controls.update();
+    }
   }
   function endWatch() {
     if (!watching) return;
-    const F = fishes.find(f => f.id === watching); if (F) F.held = false;
+    const F = fishes.find(f => f.id === watching); if (F) { F.held = false; setWant(F, ''); }
     watching = null; delete document.body.dataset.watching;
     renderer.setClearColor(CLEAR, 1); controls.minDistance = 0.5;
-    $('watch-bar').hidden = true; $('info').hidden = true; $('watch-select').value = '';
+    $('watch-bar').hidden = true; $('info').hidden = true; $('watch-select').value = ''; $('act-select').value = '';
   }
   $('watch-stop').addEventListener('click', () => {
     const F = fishes.find(f => f.id === watching); if (!F) return;
     F.held = !F.held; $('watch-stop').setAttribute('aria-pressed', String(F.held)); $('watch-stop').textContent = F.held ? '泳がせる' : '止める';
   });
+  $('act-select').addEventListener('change', e => { const F = fishes.find(f => f.id === watching); if (F) setWant(F, e.target.value); });
+  let shownAct = '';
+  function showAct(F) { const s = actLabel(F); if (s !== shownAct) { $('info-act').textContent = 'いま：' + s; shownAct = s; } }
   $('watch-next').addEventListener('click', () => startWatch(LIB.nextWatchId(fishes.map(f => f.id), watching)));
   $('watch-all').addEventListener('click', () => setView('front'));
   $('watch-select').addEventListener('change', e => e.target.value ? startWatch(e.target.value) : setView('front'));
   function followWatch() {
     const F = fishes.find(f => f.id === watching); if (!F) return;
+    showAct(F);
     const p = F.root.position.toArray(), d = LIB.followDelta(lastFishPos, p); lastFishPos = p;
     camera.position.x += d[0]; camera.position.y += d[1]; camera.position.z += d[2];
     controls.target.x += d[0]; controls.target.y += d[1]; controls.target.z += d[2];
@@ -4968,7 +5123,7 @@ window.AquariumLib = { createAquariumState, chooseAquariumQuality, aquariumDrawi
     const dt = Math.min(acc, 0.1); acc = 0;
     frame(dt);
   }
-  window.__aquarium = { frame, pause: v => { paused = v; }, scene, setTransform, PATH, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
+  window.__aquarium = { frame, pause: v => { paused = v; }, scene, setTransform, PATH, pathAt, SURF_Y, ACTS, behave: (w, id) => setWant(fishes.find(f => f.id === id) || fishes[0], w), actLabel, ringU, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
 
   // ---------- start ----------
   (async () => {

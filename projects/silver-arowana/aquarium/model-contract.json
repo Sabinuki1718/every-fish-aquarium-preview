@@ -1,8 +1,14 @@
 {
-  "model": "arowana", "name_ja": "シルバーアロワナ", "scientific_name": "Osteoglossum bicirrhosum", "stage": "成魚（銀色）",
+  "model": "arowana",
+  "name_ja": "シルバーアロワナ",
+  "scientific_name": "Osteoglossum bicirrhosum",
+  "stage": "成魚（銀色）",
   "source_glb": "species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb (Tripo, user-provided, approved 2026-12-10 '1はい')",
   "web_geometry": "aquarium/models/arowana.json (tools/make_fish.py)",
-  "axes": {"source": "head +Y, back +Z, length 1", "aquarium": "head -X, back +Y, side Z, length 1 (x -0.5..0.5) scaled to 55 cm"},
+  "axes": {
+    "source": "head +Y, back +Z, length 1",
+    "aquarium": "head -X, back +Y, side Z, length 1 (x -0.5..0.5) scaled to 55 cm"
+  },
   "rig_in_glb": "none (no bones, morphs or clips)",
   "fins": {
     "method": "per-vertex weights from geometry (tools/fin_regions.py): w 0 at root .. 1 at edge, part 1 dorsal 2 anal 3 caudal 4 pectoral 5 pelvic 6 barbel",
@@ -12,8 +18,12 @@
     "caudal": "follows the body wave + small extra flex",
     "translucency": "fin triangles drawn as a separate transparent mesh; alpha 1 at the root -> 0.5 at the edge (texture rays kept)"
   },
-  "mouth_gill": "aquarium shader: gill covers flare and lower jaw drops slightly on a breathing cycle",
+  "mouth_gill": "mouth: the mesh is cut along the gape measured on the model (tools/mouth_cut.py: lips at y 0.047 down-back to the jaw joint (-0.368, -0.040)); the lower jaw with the barbels swings down about the joint and opens onto a mouth cavity (pale pink at the lips, dark toward the throat). Gill covers flare at their rear edge. Mouth and gills alternate on a breathing cycle.",
   "eyes": "not animated (realistic gaze motion only when realistic style is explicitly requested)",
   "where": "all motion is runtime-only in the aquarium shader (per-fish uniforms); the GLB itself stays static (user-provided original kept unchanged)",
-  "verified": ["normal/light modes render without console errors (headless Chromium, SwiftShader)", "close-up watch view", "900-step swim loop: no contact with driftwood, dorsal fin 3.7 cm below the surface"]
+  "verified": [
+    "normal/light modes render without console errors (headless Chromium, SwiftShader)",
+    "close-up watch view",
+    "two swim loops, every fish vertex with the shader bend: no wood/fern vertex within 3 cm, 1.4 cm from the front/back glass, 3.4 cm below the surface"
+  ]
 }

@@ -235,10 +235,12 @@
 
   // ---------- fish ----------
   // Geometry: head -X, back +Y, body length 1 (x -0.5 snout .. 0.5 tail). aW: 0 at the fin root .. 1 at its edge;
-  // aPart: 0 body, 1 dorsal, 2 anal, 3 caudal, 4 pectoral, 5 pelvic, 6 barbel. All motion is per-fish uniforms.
+  // aPart: 0 body, 1 dorsal, 2 anal, 3 caudal, 4 pectoral, 5 pelvic, 6 barbel, 7 mouth cavity.
+  // aJaw: 0 head, 1 lower jaw (cut free along the gape by tools/mouth_cut.py), 0.5 the cavity's inner line.
+  // All motion is per-fish uniforms.
   const fishes = [];
   const FISH_VERT = `
-    attribute float aW; attribute float aPart; varying float vFinA; varying float vGape; varying float vSlit; varying float vDisp;
+    attribute float aW; attribute float aPart; attribute float aJaw; varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;
     uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT;
     uniform vec3 uPecL; uniform vec3 uPecR; uniform vec3 uPelL; uniform vec3 uPelR;
     vec3 hingeX(vec3 p, vec3 r, float ang){       // rotate about a line along x through r (fin root)
@@ -258,23 +260,20 @@
       transformed = hingeX(transformed, r, -side * uPelv * aW);
     } else if (aPart > 0.5 && aPart < 2.5) {   // dorsal / anal: long fins, a travelling ripple toward the rear
       transformed.z += aW * 0.009 * sin(uFinT * 1.3 - transformed.x * 9. + aPart * 1.7);
-    } else if (aPart > 5.5) {                  // barbels: drift
+    } else if (aPart > 5.5 && aPart < 6.5) {   // barbels: drift
       transformed.z += aW * 0.006 * sin(uFinT * 1.1 + side);
       transformed.y += aW * 0.004 * sin(uFinT * 0.8 + 1.);
     }
-    // breathing (measured on this model): the gape runs from the lips (-0.452, 0.049) down-back to the jaw joint
-    // (-0.372, -0.040). The lower jaw (and the barbels on its tip) swings down about that joint; the gill cover
-    // (inside the opercle edge, an ellipse round (-0.33, 0.012)) flares outward at its rear edge.
-    // vGape / vSlit are 0 or 1 at the vertices; triangles that straddle the cut get in-between values -> drawn dark.
+    // breathing. Mouth: the mesh is cut along the gape (measured on this model, tools/mouth_cut.py), so the lower jaw
+    // and the barbels on its tip swing down about the jaw joint (-0.368, -0.040) without stretching any skin; the
+    // cavity behind the lips opens with it (its inner line turns half as far). Gill cover: inside the opercle edge
+    // (an ellipse round (-0.33, 0.012)) it flares outward at its rear edge; vSlit is 0 or 1 at the vertices, so the
+    // triangles straddling the edge get in-between values and are drawn dark where they have been pulled open.
     float body0 = step(aPart, 0.5);
-    float dGape = -0.737 * (transformed.x + 0.452) - 0.677 * (transformed.y - 0.049);
-    float jawW = max(body0 * step(0., dGape) * step(transformed.x, -0.36), step(5.5, aPart));
-    vGape = jawW; vDisp = 0.;
-    vec3 pre = transformed;
-    if (jawW > 0.) {
-      vec2 q = transformed.xy - vec2(-0.372, -0.040); float a = 0.30 * uMouth, ca = cos(a), sa = sin(a);
-      transformed.xy = vec2(-0.372, -0.040) + vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
-      vDisp = length(transformed.xy - pre.xy);
+    vPart = aPart; vW = aW; vDisp = 0.;
+    if (aJaw > 0.) {
+      vec2 q = transformed.xy - vec2(-0.368, -0.040); float a = 0.30 * uMouth * aJaw, ca = cos(a), sa = sin(a);
+      transformed.xy = vec2(-0.368, -0.040) + vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
     }
     vec2 eo = (transformed.xy - vec2(-0.33, 0.012)) / vec2(0.080, 0.076);
     float gillW = body0 * step(dot(eo, eo), 1.) * step(-0.36, transformed.x) * step(0.02, abs(transformed.z));
@@ -294,11 +293,14 @@
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = FISH_VERT + sh.vertexShader.replace('#include <begin_vertex>', FISH_BEGIN);
-      sh.fragmentShader = 'varying float vFinA; varying float vGape; varying float vSlit; varying float vDisp; uniform float uMouth; uniform float uGill;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = 'varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         ${fin ? 'diffuseColor.a *= vFinA;' : `
         // dark only where a straddling triangle has really been pulled open (vDisp is about half the gap there)
-        float open = max(4. * vGape * (1. - vGape), 4. * vSlit * (1. - vSlit)) * smoothstep(0.0015, 0.006, vDisp);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.05, 0.05), clamp(open * 1.6, 0., 0.92));`}`);
+        float open = 4. * vSlit * (1. - vSlit) * smoothstep(0.0015, 0.006, vDisp);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.05, 0.05), clamp(open * 1.6, 0., 0.92));`}`)
+        // mouth cavity: unlit, pale pink at the lips going dark toward the throat (shadowed inside the head)
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        if (vPart > 6.5) gl_FragColor.rgb = mix(mix(vec3(0.30, 0.14, 0.14), vec3(0.09, 0.035, 0.035), smoothstep(0., 0.2, vW)), vec3(0.012, 0.005, 0.005), smoothstep(0.2, 0.65, vW));`);
     };
     m.customProgramCacheKey = () => fin ? 'arowana-fin' : 'arowana-body';
     return m;
@@ -311,7 +313,7 @@
     const map = await tex(M[quality.name === 'light' ? 'light' : 'standard']);
     map.flipY = false; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;   // glTF UVs
     const pos = new THREE.Float32BufferAttribute(data.p, 3), nor = new THREE.Float32BufferAttribute(data.n, 3), uvA = new THREE.Float32BufferAttribute(data.uv, 2);
-    const wA = new THREE.Float32BufferAttribute(data.w, 1), pA = new THREE.Float32BufferAttribute(data.part, 1);
+    const wA = new THREE.Float32BufferAttribute(data.w, 1), pA = new THREE.Float32BufferAttribute(data.part, 1), jA = new THREE.Float32BufferAttribute(data.jaw, 1);
     // split triangles: fin sheets (translucent toward their edges) and the opaque body
     const bodyIdx = [], finIdx = [];
     for (let k = 0; k < data.i.length; k += 3) {
@@ -319,7 +321,7 @@
       const isFin = [a, b, c].some(v => data.part[v] >= 1 && data.part[v] <= 5 && data.w[v] > 0.35);
       (isFin ? finIdx : bodyIdx).push(a, b, c);
     }
-    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
+    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setAttribute('aJaw', jA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
     const v3 = a => new THREE.Vector3(...a);
     const h = data.hinge;
     const u = {
@@ -334,14 +336,17 @@
     root.scale.setScalar(f.length_cm * cm); root.rotation.order = 'YZX'; root.userData.fishId = f.id; scene.add(root);
     fishes.push({ id: f.id, root, u, path: f.path, t: 0, held: false, phase: i * 1.3, breath: 0 });
   }
-  // upper-layer cruising loop through the open centre, between the two pieces of wood
-  const PATH = { c: [0.0, 0.41, 0.07], a: [0.12, 0.015, 0.11], w: 0.24, ph: 0.4 };
+  // upper-layer cruising loop through the open centre, between the two pieces of wood. The fish (55 cm) is nearly as
+  // long as the tank is deep (60 cm), so it can only turn round near the middle of the depth: the loop is small and
+  // centred (found by a search over loop shapes against the fish's real outline, the glass and the wood/fern points:
+  // about 1 cm from the front/back glass at the turns, about 5 cm from the wood, same speed and turn rate as before)
+  const PATH = { c: [0.035, 0.41, -0.008], a: [0.14, 0.015, 0.087], k: 0.006, w: 0.298, ph: 0.4 };
   const pathAt = t => {
     const u = PATH.w * t + PATH.ph;
-    const x = PATH.a[0] * Math.sin(u) + 0.03 * Math.sin(2 * u + 0.7);
+    const x = PATH.c[0] + PATH.a[0] * Math.sin(u) + PATH.k * Math.sin(2 * u + 0.7);
     const y = PATH.c[1] + PATH.a[1] * Math.sin(0.5 * u + 1.1);
     const z = PATH.c[2] + PATH.a[2] * Math.cos(u);
-    const dx = PATH.a[0] * Math.cos(u) * PATH.w + 0.06 * Math.cos(2 * u + 0.7) * PATH.w;
+    const dx = PATH.a[0] * Math.cos(u) * PATH.w + 2 * PATH.k * Math.cos(2 * u + 0.7) * PATH.w;
     const dy = PATH.a[1] * 0.5 * Math.cos(0.5 * u + 1.1) * PATH.w, dz = -PATH.a[2] * Math.sin(u) * PATH.w;
     return { p: [x, y, z], v: [dx, dy, dz] };
   };
@@ -635,7 +640,7 @@
     const dt = Math.min(acc, 0.1); acc = 0;
     frame(dt);
   }
-  window.__aquarium = { frame, pause: v => { paused = v; }, scene, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
+  window.__aquarium = { frame, pause: v => { paused = v; }, scene, setTransform, PATH, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
 
   // ---------- start ----------
   (async () => {

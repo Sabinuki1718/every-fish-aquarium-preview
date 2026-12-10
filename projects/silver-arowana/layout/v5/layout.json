@@ -1,0 +1,283 @@
+{
+ "version": 5,
+ "units": "cm; tank center at origin, floor y=0, front glass +z, left -x. heading_deg: 0 = head toward -x (left)",
+ "tank": {
+  "w": 150,
+  "d": 60,
+  "h": 60,
+  "water": 55,
+  "background": "simple dark backscreen (deep charcoal with faint blue), no picture",
+  "substrate": "garnet sand: fine, deep wine-red to purplish-brown grains with dark speckles, ~4cm, slightly higher at the back",
+  "light": "white top light, gentle caustics (step 5)"
+ },
+ "fish": [
+  {
+   "id": "arowana-1",
+   "model": "species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb",
+   "length_cm": 55,
+   "pos": [
+    10,
+    42,
+    2
+   ],
+   "heading_deg": 0,
+   "path": {
+    "kind": "upper-layer loop",
+    "y_range": [
+     32,
+     50
+    ],
+    "note": "upper-layer loop through the open centre; narrowed so the fish keeps clear of the wood"
+   }
+  }
+ ],
+ "objects": [
+  {
+   "id": "wood-left",
+   "kind": "driftwood",
+   "model": "props/driftwood/driftwood-l.glb",
+   "height_cm": 42,
+   "material": "user driftwood model (no UV) + user bark texture, triplanar",
+   "pos": [
+    -53.5,
+    0,
+    -3.5
+   ],
+   "rot_y_deg": 190,
+   "color": "dark-brown",
+   "note": "placed so the upper branches stay out of the open centre",
+   "epiphytes": [
+    {
+     "plant": "microsorum",
+     "piece": 3,
+     "at": [
+      -0.0295,
+      0.2078,
+      -0.0418
+     ],
+     "normal": [
+      -0.22,
+      0.51,
+      -0.832
+     ],
+     "yaw_deg": 340,
+     "height_cm": 16.4
+    },
+    {
+     "plant": "microsorum",
+     "piece": 0,
+     "at": [
+      -0.0233,
+      0.0986,
+      -0.0964
+     ],
+     "normal": [
+      -0.244,
+      0.969,
+      -0.047
+     ],
+     "yaw_deg": 225,
+     "height_cm": 15.7
+    },
+    {
+     "plant": "microsorum",
+     "piece": 1,
+     "at": [
+      0.0489,
+      0.1224,
+      0.0656
+     ],
+     "normal": [
+      0.252,
+      0.866,
+      -0.433
+     ],
+     "yaw_deg": 300,
+     "height_cm": 12.8
+    },
+    {
+     "plant": "microsorum",
+     "piece": 2,
+     "at": [
+      -0.0823,
+      0.2721,
+      0.1131
+     ],
+     "normal": [
+      0.283,
+      0.638,
+      -0.716
+     ],
+     "yaw_deg": 81,
+     "height_cm": 16.2
+    },
+    {
+     "plant": "microsorum",
+     "piece": 3,
+     "at": [
+      0.0207,
+      0.1048,
+      -0.0031
+     ],
+     "normal": [
+      0.393,
+      0.803,
+      -0.448
+     ],
+     "yaw_deg": 328,
+     "height_cm": 15.9
+    },
+    {
+     "plant": "microsorum",
+     "piece": 0,
+     "at": [
+      -0.0999,
+      0.1145,
+      0.0181
+     ],
+     "normal": [
+      -0.331,
+      0.647,
+      -0.687
+     ],
+     "yaw_deg": 1,
+     "height_cm": 15.8
+    }
+   ]
+  },
+  {
+   "id": "wood-right",
+   "kind": "driftwood",
+   "model": "props/driftwood/driftwood-r.glb",
+   "height_cm": 42,
+   "material": "user driftwood model (no UV) + user bark texture, triplanar",
+   "pos": [
+    50,
+    0,
+    -5
+   ],
+   "rot_y_deg": 150,
+   "color": "dark-brown",
+   "note": "placed so the upper branches stay out of the open centre",
+   "epiphytes": [
+    {
+     "plant": "microsorum",
+     "piece": 1,
+     "at": [
+      -0.0746,
+      0.1208,
+      -0.1039
+     ],
+     "normal": [
+      0.118,
+      0.472,
+      -0.874
+     ],
+     "yaw_deg": 42,
+     "height_cm": 12.8
+    },
+    {
+     "plant": "microsorum",
+     "piece": 2,
+     "at": [
+      0.0471,
+      0.1025,
+      -0.0691
+     ],
+     "normal": [
+      0.607,
+      0.473,
+      -0.639
+     ],
+     "yaw_deg": 168,
+     "height_cm": 12.7
+    },
+    {
+     "plant": "microsorum",
+     "piece": 3,
+     "at": [
+      -0.0041,
+      0.1583,
+      -0.0627
+     ],
+     "normal": [
+      0.826,
+      0.472,
+      -0.307
+     ],
+     "yaw_deg": 259,
+     "height_cm": 13.7
+    },
+    {
+     "plant": "microsorum",
+     "piece": 0,
+     "at": [
+      -0.1707,
+      0.2626,
+      -0.0727
+     ],
+     "normal": [
+      0.427,
+      0.901,
+      -0.071
+     ],
+     "yaw_deg": 91,
+     "height_cm": 14.0
+    },
+    {
+     "plant": "microsorum",
+     "piece": 1,
+     "at": [
+      -0.0206,
+      0.172,
+      0.0197
+     ],
+     "normal": [
+      0.324,
+      0.853,
+      -0.41
+     ],
+     "yaw_deg": 209,
+     "height_cm": 17.0
+    },
+    {
+     "plant": "microsorum",
+     "piece": 2,
+     "at": [
+      0.0544,
+      0.0787,
+      0.0325
+     ],
+     "normal": [
+      0.643,
+      0.526,
+      -0.557
+     ],
+     "yaw_deg": 199,
+     "height_cm": 15.8
+    }
+   ]
+  }
+ ],
+ "colors": {
+  "driftwood_candidates": [
+   "dark-brown",
+   "grey-weathered"
+  ]
+ },
+ "composition": "concave (U-shape): wood at both ends, open center sand and upper water for the arowana",
+ "assumptions": [
+  "tank depth/height 60x60cm (user said 150cm)",
+  "background color not specified: dark backscreen chosen for a simple look",
+  "fish length 55cm"
+ ],
+ "based_on": "layout v4 (v3 wood approved: \"流木の配置はOK\"; ferns doubled: \"ミクロソリウム　あと2倍増やしてください\") with the left driftwood turned front to back (user: \"左側の流木 前後逆にしてください\")",
+ "plants": {
+  "microsorum": {
+   "name_ja": "ミクロソリウム（ウィンデロフ型）",
+   "scientific_name": "Microsorum pteropus",
+   "model": "props/microsorum/fern-plant.glb",
+   "how": "rhizome tied onto the wood, roots on the surface; leaves sway slowly"
+  }
+ }
+}

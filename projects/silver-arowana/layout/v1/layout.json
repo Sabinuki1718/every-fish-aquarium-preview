@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "units": "cm; tank center at origin, floor y=0, front glass +z, left -x. heading_deg: 0 = head toward -x (left)",
+  "tank": {"w": 150, "d": 60, "h": 60, "water": 55,
+    "background": "simple dark backscreen (deep charcoal with faint blue), no picture",
+    "substrate": "garnet sand: fine, deep wine-red to purplish-brown grains with dark speckles, ~4cm, slightly higher at the back",
+    "light": "white top light, gentle caustics (step 5)"},
+  "fish": [{"id": "arowana-1", "model": "species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb",
+    "length_cm": 55, "pos": [10, 42, 2], "heading_deg": 0, "path": {"kind": "upper-layer loop", "y_range": [32, 50], "note": "surface-oriented cruising through the open center, turns at the ends"}}],
+  "objects": [
+    {"id": "wood-left", "kind": "driftwood", "material": "branchy dark-brown driftwood (spider-wood-like trunk with 3 branches)", "pos": [-58, 0, -8], "rot_y_deg": 15, "scale": 1, "color": "dark-brown", "note": "rises from the left corner and leans inward; top reaches ~45cm"},
+    {"id": "wood-right", "kind": "driftwood", "material": "branchy dark-brown driftwood (mirror of left, different branching)", "pos": [58, 0, -6], "rot_y_deg": -20, "scale": 0.92, "color": "dark-brown", "note": "slightly lower than the left for asymmetry"}
+  ],
+  "colors": {"driftwood_candidates": ["dark-brown", "grey-weathered"]},
+  "composition": "concave (U-shape): wood at both ends, open center sand and upper water for the arowana",
+  "assumptions": ["tank depth/height 60x60cm (user said 150cm)", "background color not specified: dark backscreen chosen for a simple look", "fish length 55cm"]
+}

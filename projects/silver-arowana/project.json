@@ -1,20 +1,111 @@
 {
   "title": "シルバーアロワナの水槽",
-  "environment": {"ai": "claude-code", "image_generation": "manual", "model_route": "external", "checked_at": "2026-12-10", "notes": "Python3 / NumPy・Pillow あり。モデルはユーザー提供（Tripo製, Google Drive 'silver arowana.glb'）"},
-  "style": {"mode": "realistic", "reference": "ユーザー提供の側面・上面・下面画像（リアル調）"},
-  "review_policy": {"mode": "pending", "note": "ユーザーに確認中"},
-  "species": [{
-    "id": "osteoglossum-bicirrhosum", "name_ja": "シルバーアロワナ", "scientific_name": "Osteoglossum bicirrhosum",
-    "variant": "成魚（銀色）",
-    "stages": {
-      "research": {"status": "done"},
-      "views": {"status": "provided_by_user", "files": ["species/osteoglossum-bicirrhosum/views/side.jpg", "species/osteoglossum-bicirrhosum/views/top.jpg", "species/osteoglossum-bicirrhosum/views/bottom.jpg"]},
-      "model": {"status": "waiting_approval", "version": 1, "files": ["species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb"], "sha256": "eed6f41ce19e57cc97bb8a062992ba5f7ba864592c6baccf5a07a8037673e8e5",
-        "axes": {"head": "+Y", "dorsal": "+Z", "length_units": 1.0}, "rig": "なし", "animations": "なし（水槽側で頭尾方向の曲げと鰭の揺れを付ける予定）",
-        "renders": ["species/osteoglossum-bicirrhosum/model/original/renders/six-views.png"]}
+  "environment": {
+    "ai": "claude-code",
+    "image_generation": "manual",
+    "model_route": "external",
+    "checked_at": "2026-12-10",
+    "notes": "Python3 / NumPy・Pillow あり。モデルはユーザー提供（Tripo製, Google Drive 'silver arowana.glb'）"
+  },
+  "style": {
+    "mode": "realistic",
+    "reference": "ユーザー提供の側面・上面・下面画像（リアル調）"
+  },
+  "review_policy": {
+    "mode": "main_only",
+    "chosen_at": "2026-12-10",
+    "answer_quote": "2主担当のみ",
+    "reason": "ユーザーが選択"
+  },
+  "species": [
+    {
+      "id": "osteoglossum-bicirrhosum",
+      "name_ja": "シルバーアロワナ",
+      "scientific_name": "Osteoglossum bicirrhosum",
+      "variant": "成魚（銀色）",
+      "stages": {
+        "research": {
+          "status": "done"
+        },
+        "views": {
+          "status": "provided_by_user",
+          "files": [
+            "species/osteoglossum-bicirrhosum/views/side.jpg",
+            "species/osteoglossum-bicirrhosum/views/top.jpg",
+            "species/osteoglossum-bicirrhosum/views/bottom.jpg"
+          ]
+        },
+        "model": {
+          "status": "approved",
+          "version": 1,
+          "files": [
+            "species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb"
+          ],
+          "sha256": "eed6f41ce19e57cc97bb8a062992ba5f7ba864592c6baccf5a07a8037673e8e5",
+          "axes": {
+            "head": "+Y",
+            "dorsal": "+Z",
+            "length_units": 1.0
+          },
+          "rig": "なし",
+          "animations": "なし（水槽側で頭尾方向の曲げと鰭の揺れを付ける予定）",
+          "renders": [
+            "species/osteoglossum-bicirrhosum/model/original/renders/six-views.png"
+          ],
+          "approved_at": "2026-12-10",
+          "approval_quote": "1はい",
+          "review": {
+            "version": 1,
+            "mode": "main_only",
+            "status": "passed",
+            "verdicts": {
+              "main": "OK"
+            }
+          }
+        }
+      }
     }
-  }],
-  "layout": {"status": "not_started"},
-  "aquarium": {"status": "not_started"},
-  "history": [{"at": "2026-12-10", "event": "started", "note": "ユーザー依頼「シルバーアロワナの水槽 / ドライブにglbがすでに入っています」"}]
+  ],
+  "layout": {
+    "status": "waiting_approval",
+    "request": {
+      "quote": "3ガーネットサンドのシンプルな水槽 両脇に流木2つの凹型構図 4 150cm水槽に1匹 簡単な3Dサンプルで"
+    },
+    "version": 1,
+    "files": [
+      "layout/v1/layout-v1.png",
+      "layout/v1/front.png",
+      "layout/v1/oblique.png",
+      "layout/v1/top.png",
+      "layout/v1/layout.json"
+    ],
+    "note": "簡易3Dシーンのレンダー（完成画面ではない）"
+  },
+  "aquarium": {
+    "status": "not_started"
+  },
+  "history": [
+    {
+      "at": "2026-12-10",
+      "event": "started",
+      "note": "ユーザー依頼「シルバーアロワナの水槽 / ドライブにglbがすでに入っています」"
+    },
+    {
+      "at": "2026-12-10",
+      "stage": "model",
+      "event": "approved",
+      "quote": "1はい"
+    },
+    {
+      "at": "2026-12-10",
+      "event": "review_policy",
+      "quote": "2主担当のみ"
+    },
+    {
+      "at": "2026-12-10",
+      "stage": "layout",
+      "event": "requested",
+      "quote": "ガーネットサンドのシンプルな水槽 両脇に流木2つの凹型構図 / 150cm水槽に1匹 / 簡単な3Dサンプルで"
+    }
+  ]
 }

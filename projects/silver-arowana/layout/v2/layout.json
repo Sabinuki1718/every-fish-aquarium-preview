@@ -1,0 +1,79 @@
+{
+ "version": 2,
+ "units": "cm; tank center at origin, floor y=0, front glass +z, left -x. heading_deg: 0 = head toward -x (left)",
+ "tank": {
+  "w": 150,
+  "d": 60,
+  "h": 60,
+  "water": 55,
+  "background": "simple dark backscreen (deep charcoal with faint blue), no picture",
+  "substrate": "garnet sand: fine, deep wine-red to purplish-brown grains with dark speckles, ~4cm, slightly higher at the back",
+  "light": "white top light, gentle caustics (step 5)"
+ },
+ "fish": [
+  {
+   "id": "arowana-1",
+   "model": "species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb",
+   "length_cm": 55,
+   "pos": [
+    10,
+    42,
+    2
+   ],
+   "heading_deg": 0,
+   "path": {
+    "kind": "upper-layer loop",
+    "y_range": [
+     32,
+     50
+    ],
+    "note": "upper-layer loop through the open centre; narrowed so the fish keeps clear of the wood"
+   }
+  }
+ ],
+ "objects": [
+  {
+   "id": "wood-left",
+   "kind": "driftwood",
+   "model": "props/driftwood/driftwood-l.glb",
+   "height_cm": 42,
+   "material": "user driftwood model (no UV) + user bark texture, triplanar",
+   "pos": [
+    -54,
+    0,
+    -5
+   ],
+   "rot_y_deg": 10,
+   "color": "dark-brown",
+   "note": "placed so the upper branches stay out of the open centre"
+  },
+  {
+   "id": "wood-right",
+   "kind": "driftwood",
+   "model": "props/driftwood/driftwood-r.glb",
+   "height_cm": 42,
+   "material": "user driftwood model (no UV) + user bark texture, triplanar",
+   "pos": [
+    50,
+    0,
+    -5
+   ],
+   "rot_y_deg": 150,
+   "color": "dark-brown",
+   "note": "placed so the upper branches stay out of the open centre"
+  }
+ ],
+ "colors": {
+  "driftwood_candidates": [
+   "dark-brown",
+   "grey-weathered"
+  ]
+ },
+ "composition": "concave (U-shape): wood at both ends, open center sand and upper water for the arowana",
+ "assumptions": [
+  "tank depth/height 60x60cm (user said 150cm)",
+  "background color not specified: dark backscreen chosen for a simple look",
+  "fish length 55cm"
+ ],
+ "based_on": "layout v1 (approved 2026-12-10 \"ok\"); driftwood replaced by the user's models (Drive driftwood-l.glb / driftwood-r.glb, 2026-12-10: \"流木のglbをドライブに追加しました\")"
+}

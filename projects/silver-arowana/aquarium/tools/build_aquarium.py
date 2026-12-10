@@ -38,11 +38,12 @@ def main():
         f['model'] = 'arowana'
     L['info'] = INFO
     models = {'arowana': {'geometry': 'models/arowana.json', 'standard': 'models/arowana-2048.jpg', 'light': 'models/arowana-1024.jpg'}}
+    woods = {o['id']: {'geometry': f"models/{Path(o['model']).stem}.json"} for o in L['objects'] if o.get('model')}
     textures = {'sand': 'textures/garnet-sand.jpg', 'wood': 'textures/driftwood-bark.jpg', 'woodWeathered': 'textures/driftwood-bark-weathered.jpg'}
     (AQ / 'lib.js').write_text(lib_js(), encoding='utf8')
     shutil.copy(AQ / 'src' / 'app.js', AQ / 'app.js')
     page = (AQ / 'src' / 'page.html').read_text(encoding='utf8')
-    assets = {'layout': L, 'models': models, 'textures': textures}
+    assets = {'layout': L, 'models': {**models, **woods}, 'textures': textures}
     online = page.replace('__SCRIPTS__', '<script>window.AQUARIUM_ASSETS=' + json.dumps(assets, ensure_ascii=False) + ';</script>\n'
                           + online_three_loader(['lib.js', 'app.js']))
     head, sep, body = online.partition('<div')                     # full document (the Artifact host needs <!DOCTYPE html>)
@@ -53,6 +54,7 @@ def main():
            'models': {k: {'geometry': data_uri(AQ / m['geometry'], 'application/json'), 'standard': data_uri(AQ / m['standard'])} for k, m in models.items()}}
     for m in off['models'].values():
         m['light'] = m['standard']
+    off['models'].update({k: {'geometry': data_uri(AQ / m['geometry'], 'application/json')} for k, m in woods.items()})
     (AQ / 'aquarium-offline.html').write_text(offline_document(page, 'AQUARIUM_ASSETS', off, [AQ / 'lib.js', AQ / 'app.js']), encoding='utf8')
     for p in ['index.html', 'aquarium-offline.html']:
         print(p, f'{(AQ / p).stat().st_size / 1e6:.2f} MB')

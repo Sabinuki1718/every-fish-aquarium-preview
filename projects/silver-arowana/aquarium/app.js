@@ -141,65 +141,31 @@
   // ---------- driftwood (editable) ----------
   const editables = new Map();      // id -> {root, kind, radius, label, meshes}
   let woodMats;                     // colorId -> material
-  function seeded(id) { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
-  // one tapered limb along a smooth curve; UV: u around (one tile = 12 cm), v along the grain (one tile = 16 cm)
-  function limb(points, r0, r1) {
-    const curve = new THREE.CatmullRomCurve3(points.map(a => new THREE.Vector3(...a)));
-    const len = curve.getLength(), tub = Math.max(12, Math.round(len * 90)), rad = 12;
-    const g = new THREE.TubeGeometry(curve, tub, 1, rad, false);
-    const p = g.attributes.position, uv = g.attributes.uv, c = new THREE.Vector3(), v = new THREE.Vector3();
-    for (let i = 0; i <= tub; i++) {
-      const t = i / tub; curve.getPointAt(t, c);
-      const r = (r0 + (r1 - r0) * Math.pow(t, 0.8));
-      for (let j = 0; j <= rad; j++) {
-        const k = i * (rad + 1) + j;
-        v.set(p.getX(k), p.getY(k), p.getZ(k)).sub(c);
-        const bump = 1 + 0.12 * Math.sin(j * 2.1 + i * 0.7) * Math.sin(i * 0.37);
-        v.multiplyScalar(r * bump);
-        p.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z);
-        uv.setXY(k, (j / rad) * Math.max(2 * Math.PI * r / 0.12, 0.25), t * len / 0.16);
-      }
-    }
-    // close the far end with a small cap (tips are thin)
-    g.computeVertexNormals();
-    return { g, curve };
-  }
-  function woodGeometry(o) {
-    // local frame: root at the origin on the sand, the trunk leaning toward +x (inward for the left piece; the right
-    // piece is mirrored). Tips are kept below the water line (55 cm) as promised with the approved sample.
-    const rnd = seeded(o.id), s = o.scale, parts = [];
-    const lean = o.lean ?? 1, top = Math.min(0.44, 0.46 * s);
-    const trunk = [[0, -0.03, 0], [0.035 * lean, 0.12, 0.01], [0.08 * lean, 0.25, -0.01], [0.12 * lean, top * 0.82, 0.02], [0.15 * lean, top, 0]];
-    const T = limb(trunk, 0.034 * s, 0.009); parts.push(T.g);
-    const P = new THREE.Vector3();
-    const branches = [[.28, .9, .8, .65, .2], [.42, -.35, 1, -.55, .17], [.58, 1, .55, -.25, .23], [.7, .45, 1, .45, .16], [.84, 1, .25, 0, .17], [.2, -.9, .45, .55, .12], [.5, .9, .15, .85, .14]];
-    for (const [t, dx, dy, dz, len0] of branches) {
-      T.curve.getPointAt(t, P);
-      const len = len0 * s, k = dx > 0 ? 0.6 : 1;     // inward branches kept short: open water in the centre
-      let end = [P.x + dx * k * len * lean + (rnd() - .5) * 0.03, P.y + dy * len + rnd() * 0.02, P.z + dz * len];
-      end[1] = Math.min(end[1], 0.47);
-      const mid = [(P.x + end[0]) / 2 + (rnd() - .5) * 0.02, (P.y + end[1]) / 2 + 0.02, (P.z + end[2]) / 2];
-      const B = limb([[P.x, P.y, P.z], mid, end], 0.016 * s * (1.15 - t * 0.6), 0.003); parts.push(B.g);
-      const Q = B.curve.getPointAt(0.6);
-      const tw = [Q.x + dx * k * 0.05 * lean + (rnd() - .5) * 0.02, Math.min(Q.y + 0.07, 0.49), Q.z + (rnd() - .5) * 0.05];
-      parts.push(limb([[Q.x, Q.y, Q.z], [(Q.x + tw[0]) / 2, (Q.y + tw[1]) / 2 + 0.01, (Q.z + tw[2]) / 2], tw], 0.006 * s, 0.0015).g);
-    }
-    // roots spreading into the sand
-    parts.push(limb([[-0.07 * lean, 0.0, 0.05], [-0.02 * lean, 0.03, 0.02], [0.02 * lean, 0.035, -0.01], [0.08 * lean, 0.0, -0.06]], 0.022 * s, 0.01).g);
-    parts.push(limb([[0.0, 0.03, 0.0], [-0.05 * lean, 0.015, -0.06], [-0.1 * lean, -0.01, -0.1]], 0.016 * s, 0.008).g);
-    return parts;
-  }
-  function makeWood(o) {
-    const root = new THREE.Group(), meshes = [];
-    for (const g of woodGeometry(o)) {
-      const m = new THREE.Mesh(g, woodMats.dark); m.castShadow = STD; m.receiveShadow = STD; root.add(m); meshes.push(m);
-    }
-    root.userData.id = o.id; scene.add(root);
-    editables.set(o.id, { root, meshes, kind: 'wood', radius: 0.12, label: o.label });
+  // The user's driftwood models (Drive driftwood-l.glb / -r.glb, decoded to {p, n, i}; Y up, about 1 unit, no UVs).
+  // Scaled to the layout height with the root on the sand; the bark texture is projected from three directions
+  // in the wood's own coordinates (one tile = 16 cm, grain vertical on the sides), so it stays put when moved.
+  async function makeWood(o) {
+    const res = await fetch(A.models[o.model].geometry);
+    if (!res.ok) throw new Error('流木のモデルを読み込めませんでした: ' + A.models[o.model].geometry);
+    const d = await res.json();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3));
+    g.setIndex(d.i); g.computeBoundingBox();
+    const bb = g.boundingBox, s = o.height_cm * cm / (bb.max.y - bb.min.y);
+    g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.scale(s, s, s);
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, woodMats.dark); m.castShadow = STD; m.receiveShadow = STD;
+    const root = new THREE.Group(); root.add(m); root.userData.id = o.id; scene.add(root);
+    // footprint samples (x, z) for keeping the whole piece inside the glass at any rotation
+    const p = g.attributes.position, foot = [];
+    for (let k = 0; k < p.count; k += 7) foot.push([p.getX(k), p.getZ(k)]);
+    let r = 0; for (const [x, z] of foot) r = Math.max(r, Math.hypot(x, z));
+    editables.set(o.id, { root, meshes: [m], kind: 'wood', radius: r, foot, label: o.label });
   }
 
   // ---------- layout state (approved layout v1 -> aquarium-state) ----------
-  const woods = L.objects.filter(o => o.kind === 'driftwood').map((o, k) => ({ ...o, lean: o.pos[0] < 0 ? 1 : -1, label: o.pos[0] < 0 ? '左の流木' : '右の流木' }));
+  const woods = L.objects.filter(o => o.kind === 'driftwood').map(o => ({ ...o, model: o.id, label: o.pos[0] < 0 ? '左の流木' : '右の流木' }));
   const approved = woods.map(o => ({ id: o.id, kind: 'wood', position: [o.pos[0] * cm, 0, o.pos[2] * cm], rotation: [0, (o.rot_y_deg || 0) * Math.PI / 180, 0] }));
   const COLOR_IDS = { 'dark-brown': 'dark', 'grey-weathered': 'weathered' };   // layout.json names -> material ids
   const DEFAULT_COLORS = Object.fromEntries(woods.map(o => [o.id, COLOR_IDS[o.color] || o.color || 'dark']));
@@ -207,15 +173,18 @@
   const SAVE_KEY = 'silver-arowana:aquarium:' + REVISION;
   const state = LIB.createAquariumState(approved, { palette: ['dark', 'weathered'], revision: REVISION });
   let woodColors = { ...DEFAULT_COLORS };
-  function clampPos(id, x, z) {
-    const r = 0.05;
-    return [Math.min(W / 2 - r, Math.max(-W / 2 + r, x)), Math.min(D / 2 - r, Math.max(-D / 2 + r, z))];
+  function clampPos(id, x, z, ry) {          // shift so every footprint sample stays 5 mm inside the glass
+    const e = editables.get(id), c = Math.cos(ry), sn = Math.sin(ry), m = 0.005;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [px, pz] of e.foot) { const wx = px * c + pz * sn, wz = -px * sn + pz * c; x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz); }
+    const cx = Math.min(W / 2 - m - x1, Math.max(-W / 2 + m - x0, x)), cz = Math.min(D / 2 - m - z1, Math.max(-D / 2 + m - z0, z));
+    return [cx, cz];
   }
   function applyState() {
     for (const o of state.snapshot().objects) {
       const e = editables.get(o.id); if (!e) continue;
-      const [x, z] = clampPos(o.id, o.position[0], o.position[2]);
-      e.root.position.set(x, ground(x, z) - 0.012, z); e.root.rotation.y = o.rotation[1];
+      const [x, z] = clampPos(o.id, o.position[0], o.position[2], o.rotation[1]);
+      e.root.position.set(x, ground(x, z) - 0.02, z); e.root.rotation.y = o.rotation[1];
       for (const m of e.meshes) m.material = woodMats[woodColors[o.id]] || woodMats.dark;
     }
     updatePanel();
@@ -314,7 +283,7 @@
     fishes.push({ id: f.id, root, u, path: f.path, t: 0, held: false, phase: i * 1.3, breath: 0 });
   }
   // upper-layer cruising loop through the open centre, between the two pieces of wood
-  const PATH = { c: [0.0, 0.41, 0.06], a: [0.15, 0.015, 0.11], w: 0.22, ph: 0.4 };
+  const PATH = { c: [0.0, 0.41, 0.07], a: [0.12, 0.015, 0.11], w: 0.24, ph: 0.4 };
   const pathAt = t => {
     const u = PATH.w * t + PATH.ph;
     const x = PATH.a[0] * Math.sin(u) + 0.03 * Math.sin(2 * u + 0.7);
@@ -505,10 +474,10 @@
     $('pos-x').value = (o.position[0] / cm).toFixed(1); $('pos-z').value = (o.position[2] / cm).toFixed(1);
     $('rot-y').value = Math.round(((THREE.MathUtils.radToDeg(o.rotation[1]) + 540) % 360) - 180);
     document.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === woodColors[selected])));
-    ring.scale.setScalar(e.radius); ring.position.set(e.root.position.x, e.root.position.y + 0.03, e.root.position.z);
+    ring.scale.setScalar(e.radius * 0.8); ring.position.set(e.root.position.x, e.root.position.y + 0.03, e.root.position.z);
   }
   function setTransform(id, x, z, ry) {
-    const [cx, cz] = clampPos(id, x, z);
+    const [cx, cz] = clampPos(id, x, z, ry);
     state.setTransform(id, { position: [cx, 0, cz], rotation: [0, ry, 0] }); applyState(); save();
   }
   const current = id => state.snapshot().objects.find(o => o.id === id);
@@ -563,7 +532,7 @@
     setRay(ev);
     if (!ray.ray.intersectPlane(plane, hit)) return;
     const o = current(drag.id);
-    const [cx, cz] = clampPos(drag.id, hit.x + drag.dx, hit.z + drag.dz);
+    const [cx, cz] = clampPos(drag.id, hit.x + drag.dx, hit.z + drag.dz, o.rotation[1]);
     state.setTransform(drag.id, { position: [cx, 0, cz], rotation: o.rotation }); applyState();
   });
   const endDrag = ev => { if (!drag) return; if (ev.pointerId === drag.pointer) { drag = null; controls.enabled = true; save(); } };
@@ -614,10 +583,28 @@
     try {
       say('水槽を準備しています…');
       const [darkT, greyT] = await Promise.all([tex(A.textures.wood), tex(A.textures.woodWeathered)]);
-      const woodMat = map => withCaustics(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: 0.86 }), 'wood', true);
+      const woodMat = map => {
+        const m = new THREE.MeshStandardMaterial({ map, roughness: 0.86 });
+        m.userData.isWood = true;
+        m.onBeforeCompile = sh => {
+          Object.assign(sh.uniforms, uniformsCommon);
+          sh.vertexShader = 'varying vec3 vObjP; varying vec3 vObjN; varying vec3 vWorldC;\n' + sh.vertexShader
+            .replace('#include <uv_vertex>', '#include <uv_vertex>\nvObjP = position; vObjN = normal;')
+            .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldC = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + CAUSTIC + sh.fragmentShader.replace('#include <map_fragment>', `
+            vec3 bw = pow(abs(normalize(vObjN)), vec3(4.)); bw /= (bw.x + bw.y + bw.z);
+            vec3 P = vObjP / 0.16;
+            vec4 tri = texture2D(map, P.zy) * bw.x + texture2D(map, P.xz) * bw.y + texture2D(map, P.xy) * bw.z;
+            diffuseColor *= tri;
+            float cDepth = clamp((${WL.toFixed(4)} - vWorldC.y) / ${WL.toFixed(4)}, 0., 1.);
+            diffuseColor.rgb *= 1. + uCaustic * smoothstep(-0.1, 0.7, normalize(vObjN).y) * causticAt(vWorldC.xz, uTime) * (1. - 0.55*cDepth);`);
+        };
+        m.customProgramCacheKey = () => 'wood-triplanar';
+        return m;
+      };
       woodMats = { dark: woodMat(darkT), weathered: woodMat(greyT) };
       await buildTank();
-      for (const o of woods) makeWood(o);
+      for (const o of woods) await makeWood(o);
       const sel = $('obj-select');
       for (const o of approved) sel.append(new Option(editables.get(o.id).label, o.id));
       if (loadSaved()) flash('前回の配置を読み込みました');

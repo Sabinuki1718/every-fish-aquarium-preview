@@ -5,7 +5,8 @@
   re-based so its piece of rhizome sits at the origin (y up), with 'out' = the direction its leaves fan toward.
 - Attachments: on each driftwood piece (same scaling as the aquarium: centred, root on y=0, height_cm) pick upward- and
   front-facing surface points 8-30 cm high, spread apart, and store them in the layout (wood-local coordinates).
-Writes aquarium/models/microsorum.json + microsorum-1024.jpg and layout/v3/layout.json (from v2 + ferns).
+Writes aquarium/models/microsorum.json + microsorum-1024.jpg and layout/v4/layout.json (from v2 + ferns).
+v3 had 3 portions per piece of wood; v4 doubles it to 6 (user: "ミクロソリウム　あと2倍増やしてください").
 """
 import io, json, struct, sys
 from pathlib import Path
@@ -39,21 +40,21 @@ def pieces(n_sectors=4, rot0=0.4):
                     'i': remap[tri].ravel().tolist(), 'h': round(float(p[:, 1].max()), 4), 'out': d.round(3).tolist()})
     return out
 
-def wood_points(js, height_cm, rot_deg, seed):
+def wood_points(js, height_cm, rot_deg, seed, count=6, gap=0.075):
     d = json.loads(Path(js).read_text()); P = np.array(d['p']).reshape(-1, 3); N = np.array(d['n']).reshape(-1, 3)
     lo, hi = P.min(0), P.max(0); s = height_cm / 100 / (hi[1] - lo[1])
     P = (P - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) * s
     a = np.radians(rot_deg); wz = -np.sin(a) * N[:, 0] + np.cos(a) * N[:, 2]       # world z of the normal (front = +z)
-    ok = (P[:, 1] > 0.08) & (P[:, 1] < 0.30) & (N[:, 1] > 0.35) & (wz > -0.1)
+    ok = (P[:, 1] > 0.06) & (P[:, 1] < 0.32) & (N[:, 1] > 0.3) & (wz > -0.25)
     idx = np.where(ok)[0]; rng = np.random.default_rng(seed); rng.shuffle(idx)
     # prefer points with more wood around them (crotches, thick parts): count neighbours within 3 cm
     dens = np.array([(np.linalg.norm(P - P[k], axis=1) < 0.03).sum() for k in idx])
     idx = idx[np.argsort(-dens, kind='stable')]
     chosen = []
     for k in idx:
-        if all(np.linalg.norm(P[k] - P[j]) > 0.11 for j in chosen):
+        if all(np.linalg.norm(P[k] - P[j]) > gap for j in chosen):
             chosen.append(k)
-        if len(chosen) == 3: break
+        if len(chosen) == count: break
     return [(P[k], N[k] / np.linalg.norm(N[k])) for k in chosen]
 
 def main():
@@ -62,19 +63,19 @@ def main():
     (out / 'microsorum.json').write_text(json.dumps({'source': 'props/microsorum/fern-plant.glb (Tripo, user-provided)', 'pieces': ps}, separators=(',', ':')))
     atlas(GLB).resize((1024, 1024), Image.LANCZOS).save(out / 'microsorum-1024.jpg', quality=84)
     L = json.load(open(ROOT / 'layout/v2/layout.json', encoding='utf8'))
-    L['version'] = 3
-    L['based_on'] = 'layout v2 + Java fern portions tied to the driftwood (user: "ついでに見つかったミクロソリウムは適当な切り分けて、流木に活着させてください")'
+    L['version'] = 4
+    L['based_on'] = 'layout v3 (wood approved: "流木の配置はOK") with twice the Java fern portions (user: "ミクロソリウム　あと2倍増やしてください")'
     rng = np.random.default_rng(7)
     for o, seed in zip(L['objects'], (3, 5)):
         pts = wood_points(out / f"{Path(o['model']).stem}.json", o['height_cm'], o['rot_y_deg'], seed)
         o['epiphytes'] = []
         for k, (p, n) in enumerate(pts):
             o['epiphytes'].append({'plant': 'microsorum', 'piece': int((k + seed) % len(ps)), 'at': p.round(4).tolist(), 'normal': n.round(3).tolist(),
-                                   'yaw_deg': int(rng.integers(0, 360)), 'height_cm': round(float(rng.uniform(13, 18)), 1)})
+                                   'yaw_deg': int(rng.integers(0, 360)), 'height_cm': round(float(rng.uniform(11, 17)), 1)})
     L['plants'] = {'microsorum': {'name_ja': 'ミクロソリウム（ウィンデロフ型）', 'scientific_name': 'Microsorum pteropus',
                                   'model': 'props/microsorum/fern-plant.glb', 'how': 'rhizome tied onto the wood, roots on the surface; leaves sway slowly'}}
-    (ROOT / 'layout/v3').mkdir(parents=True, exist_ok=True)
-    (ROOT / 'layout/v3/layout.json').write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding='utf8')
+    (ROOT / 'layout/v4').mkdir(parents=True, exist_ok=True)
+    (ROOT / 'layout/v4/layout.json').write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding='utf8')
     for o in L['objects']:
         print(o['id'], [(e['piece'], e['at'], e['normal']) for e in o['epiphytes']])
     print('pieces', [(len(p['i']) // 3, p['h'], p['out']) for p in ps])

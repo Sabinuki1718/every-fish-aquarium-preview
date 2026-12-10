@@ -67,43 +67,56 @@
     }
   ],
   "layout": {
+    "version": 4,
     "status": "waiting_approval",
-    "version": 3,
-    "files": [
-      "layout/v3/layout.json"
-    ],
-    "note": "v2 + Java fern (Microsorum) portions tied onto both driftwood pieces (3 each)",
-    "request_quote": "ついでに見つかったミクロソリウムは適当な切り分けて、流木に活着させてください",
+    "request_quote": "ミクロソリウム　あと2倍増やしてください",
+    "changes": "流木は v3 のまま（承認済み）。ミクロソリウムを流木1本あたり3株→6株（計12株）。",
     "previous": {
-      "status": "waiting_approval",
-      "version": 2,
+      "status": "approved",
+      "version": 3,
       "files": [
-        "layout/v2/layout.json"
+        "layout/v3/layout.json"
       ],
-      "note": "driftwood replaced by the user's models (props/driftwood/driftwood-l.glb, -r.glb from Drive); same concave composition, garnet sand, dark backscreen, one fish",
-      "request_quote": "流木のglbをドライブに追加しました",
+      "note": "v2 + Java fern (Microsorum) portions tied onto both driftwood pieces (3 each)",
+      "request_quote": "ついでに見つかったミクロソリウムは適当な切り分けて、流木に活着させてください",
       "previous": {
-        "status": "approved",
-        "request": {
-          "quote": "3ガーネットサンドのシンプルな水槽 両脇に流木2つの凹型構図 4 150cm水槽に1匹 簡単な3Dサンプルで"
-        },
-        "version": 1,
+        "status": "waiting_approval",
+        "version": 2,
         "files": [
-          "layout/v1/layout-v1.png",
-          "layout/v1/front.png",
-          "layout/v1/oblique.png",
-          "layout/v1/top.png",
-          "layout/v1/layout.json"
+          "layout/v2/layout.json"
         ],
-        "note": "簡易3Dシーンのレンダー（完成画面ではない）",
-        "approved_at": "2026-12-10",
-        "approval_quote": "ok"
-      }
-    }
+        "note": "driftwood replaced by the user's models (props/driftwood/driftwood-l.glb, -r.glb from Drive); same concave composition, garnet sand, dark backscreen, one fish",
+        "request_quote": "流木のglbをドライブに追加しました",
+        "previous": {
+          "status": "approved",
+          "request": {
+            "quote": "3ガーネットサンドのシンプルな水槽 両脇に流木2つの凹型構図 4 150cm水槽に1匹 簡単な3Dサンプルで"
+          },
+          "version": 1,
+          "files": [
+            "layout/v1/layout-v1.png",
+            "layout/v1/front.png",
+            "layout/v1/oblique.png",
+            "layout/v1/top.png",
+            "layout/v1/layout.json"
+          ],
+          "note": "簡易3Dシーンのレンダー（完成画面ではない）",
+          "approved_at": "2026-12-10",
+          "approval_quote": "ok"
+        }
+      },
+      "approval_quote": "流木の配置はOK",
+      "approved_at": "2026-12-10T18:37:29+00:00",
+      "approval_scope": "流木2本の配置（ミクロソリウムは株数を増やす指示つき→v4）"
+    },
+    "files": [
+      "layout/v4/layout.json"
+    ],
+    "note": "v3 の流木（承認済み）+ ミクロソリウムを各流木6株（計12株）"
   },
   "aquarium": {
     "status": "done",
-    "version": 3,
+    "version": 4,
     "built_at": "2026-12-10",
     "files": {
       "published_page": "aquarium/index.html (+ app.js, lib.js, models/, textures/)",
@@ -120,7 +133,8 @@
       "v2: driftwood = user's GLB models (meshopt-decoded to models/driftwood-*.json by tools/decode_driftwood.mjs), bark texture projected triplanar",
       "wood colors: dark (default) / weathered, per piece and all",
       "fish path: upper layer, narrowed to keep clear of the wood (900-step check: no contact)",
-      "v3: ミクロソリウム（ユーザー提供GLB）を4株に切り分け、左右の流木に3株ずつ活着。根茎を樹皮面に6mm埋め、葉は水中で揺れる。干渉検査: 魚と接触0/900、最上端0.451m（水面0.55m）。"
+      "v3: ミクロソリウム（ユーザー提供GLB）を4株に切り分け、左右の流木に3株ずつ活着。根茎を樹皮面に6mm埋め、葉は水中で揺れる。干渉検査: 魚と接触0/900、最上端0.451m（水面0.55m）。",
+      "v4: 口（下あごを関節で下げる）とエラぶた（後縁が外へ開く）を交互に開閉、開いた隙間は暗く描く。方向転換時は体をC字に曲げ、波を体の前の方まで広げる。ミクロソリウム各流木6株。流木の位置制限にシダの葉先も含めた。干渉検査（シェーダーの曲がり込み）: 接触0/900、最小楕円値1.879、葉先 |x|≤0.738m。"
     ],
     "unverified": [
       "real phone GPU",
@@ -129,7 +143,7 @@
     "published": {
       "url": "https://claude.ai/artifact/PUERtTMkjtY8K4ampk93Vw",
       "slug": "b5f66885-053a-46f4-b14b-5de5b92f64a6",
-      "version": "1796924034-9cfe",
+      "version": "1796928034-a443",
       "read": "owner"
     }
   },
@@ -188,6 +202,17 @@
       "at": "2026-12-10T17:34:00+00:00",
       "step": "aquarium",
       "event": "ミクロソリウムを流木に活着（レイアウトv3）、公開版を更新 1796924034-9cfe"
+    },
+    {
+      "at": "2026-12-10T18:37:29+00:00",
+      "step": "layout",
+      "event": "v3 の流木配置が承認された（「流木の配置はOK」）。ミクロソリウムを2倍に増やして v4 を作成"
+    },
+    {
+      "at": "2026-12-10T18:37:29+00:00",
+      "step": "aquarium",
+      "event": "部分修正（主担当のみ）: アロワナの口（下あご）とエラぶたの開閉をはっきりさせ、方向転換時に体をC字にくねらせる",
+      "quote": "口とエラがはっきり動くようにしてください / 方向転換時はもっとくねるように動いてください"
     }
   ]
 }

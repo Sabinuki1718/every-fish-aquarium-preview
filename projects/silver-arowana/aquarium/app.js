@@ -183,10 +183,16 @@
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, woodMats.dark); m.castShadow = STD; m.receiveShadow = STD;
     const root = new THREE.Group(); root.add(m); root.userData.id = o.id; scene.add(root);
-    for (const e of o.epiphytes || []) root.add(makeFern(e));
-    // footprint samples (x, z) for keeping the whole piece inside the glass at any rotation
+    // footprint samples (x, z, extra margin) for keeping the whole piece inside the glass at any rotation;
+    // the ferns' leaves count too, with 1.2 cm more room for their sway
     const p = g.attributes.position, foot = [];
-    for (let k = 0; k < p.count; k += 7) foot.push([p.getX(k), p.getZ(k)]);
+    for (let k = 0; k < p.count; k += 7) foot.push([p.getX(k), p.getZ(k), 0]);
+    const v = new THREE.Vector3();
+    for (const e of o.epiphytes || []) {
+      const f = makeFern(e); root.add(f); f.updateMatrixWorld(true);
+      const mesh = f.children[0].children[0], fp = mesh.geometry.attributes.position, mw = new THREE.Matrix4().copy(f.matrix).multiply(f.children[0].matrix);
+      for (let k = 0; k < fp.count; k += 11) { v.fromBufferAttribute(fp, k).applyMatrix4(mw); foot.push([v.x, v.z, 0.012]); }
+    }
     let r = 0; for (const [x, z] of foot) r = Math.max(r, Math.hypot(x, z));
     editables.set(o.id, { root, meshes: [m], kind: 'wood', radius: r, foot, label: o.label });
   }
@@ -203,7 +209,7 @@
   function clampPos(id, x, z, ry) {          // shift so every footprint sample stays 5 mm inside the glass
     const e = editables.get(id), c = Math.cos(ry), sn = Math.sin(ry), m = 0.005;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const [px, pz] of e.foot) { const wx = px * c + pz * sn, wz = -px * sn + pz * c; x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz); }
+    for (const [px, pz, q] of e.foot) { const wx = px * c + pz * sn, wz = -px * sn + pz * c; x0 = Math.min(x0, wx - q); x1 = Math.max(x1, wx + q); z0 = Math.min(z0, wz - q); z1 = Math.max(z1, wz + q); }
     const cx = Math.min(W / 2 - m - x1, Math.max(-W / 2 + m - x0, x)), cz = Math.min(D / 2 - m - z1, Math.max(-D / 2 + m - z0, z));
     return [cx, cz];
   }
@@ -232,8 +238,8 @@
   // aPart: 0 body, 1 dorsal, 2 anal, 3 caudal, 4 pectoral, 5 pelvic, 6 barbel. All motion is per-fish uniforms.
   const fishes = [];
   const FISH_VERT = `
-    attribute float aW; attribute float aPart; varying float vFinA;
-    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uBreath; uniform float uFinT;
+    attribute float aW; attribute float aPart; varying float vFinA; varying float vGape; varying float vSlit; varying float vDisp;
+    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT;
     uniform vec3 uPecL; uniform vec3 uPecR; uniform vec3 uPelL; uniform vec3 uPelR;
     vec3 hingeX(vec3 p, vec3 r, float ang){       // rotate about a line along x through r (fin root)
       vec2 q = p.yz - r.yz; float c = cos(ang), s = sin(ang);
@@ -256,15 +262,31 @@
       transformed.z += aW * 0.006 * sin(uFinT * 1.1 + side);
       transformed.y += aW * 0.004 * sin(uFinT * 0.8 + 1.);
     }
-    // breathing: gill covers flare a little; the lower jaw drops slightly
-    float gill = smoothstep(-0.37, -0.31, transformed.x) * (1. - smoothstep(-0.29, -0.24, transformed.x)) * step(aPart, 0.5);
-    transformed.z *= 1. + gill * 0.045 * uBreath;
-    float jaw = smoothstep(-0.43, -0.48, transformed.x) * step(transformed.y, 0.015) * step(aPart, 0.5);
-    transformed.y -= jaw * 0.006 * uBreath;
+    // breathing (measured on this model): the gape runs from the lips (-0.452, 0.049) down-back to the jaw joint
+    // (-0.372, -0.040). The lower jaw (and the barbels on its tip) swings down about that joint; the gill cover
+    // (inside the opercle edge, an ellipse round (-0.33, 0.012)) flares outward at its rear edge.
+    // vGape / vSlit are 0 or 1 at the vertices; triangles that straddle the cut get in-between values -> drawn dark.
+    float body0 = step(aPart, 0.5);
+    float dGape = -0.737 * (transformed.x + 0.452) - 0.677 * (transformed.y - 0.049);
+    float jawW = max(body0 * step(0., dGape) * step(transformed.x, -0.36), step(5.5, aPart));
+    vGape = jawW; vDisp = 0.;
+    vec3 pre = transformed;
+    if (jawW > 0.) {
+      vec2 q = transformed.xy - vec2(-0.372, -0.040); float a = 0.30 * uMouth, ca = cos(a), sa = sin(a);
+      transformed.xy = vec2(-0.372, -0.040) + vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
+      vDisp = length(transformed.xy - pre.xy);
+    }
+    vec2 eo = (transformed.xy - vec2(-0.33, 0.012)) / vec2(0.080, 0.076);
+    float gillW = body0 * step(dot(eo, eo), 1.) * step(-0.36, transformed.x) * step(0.02, abs(transformed.z));
+    vSlit = gillW;
+    float flare = gillW * uGill * 0.016 * smoothstep(-0.36, -0.255, transformed.x) * smoothstep(0.02, 0.05, abs(transformed.z));
+    transformed.z += side * flare; vDisp += flare;
     // body wave: mostly behind the middle (arowanas cruise with the rear body and the long dorsal/anal fins)
     float s = clamp(transformed.x + 0.5, 0., 1.);
-    float bend = uAmp * pow(smoothstep(0.2, 1., s), 1.5);
-    transformed.z += bend * sin(uPhase - s * 5.2) + uTurn * s * s * 0.06;
+    // turning: the wave reaches further forward and the whole body curls into a C toward the inside of the turn
+    float aT = abs(uTurn);
+    float bend = uAmp * pow(smoothstep(0.2 - 0.17 * min(aT, 1.), 1., s), 1.4);
+    transformed.z += bend * sin(uPhase - s * 5.2) + uTurn * 0.24 * (s - 0.42) * (s - 0.42);
     if (aPart > 2.5 && aPart < 3.5) transformed.z += aW * uAmp * 0.5 * sin(uPhase - 6.);
     if (aPart > 0.5 && aPart < 5.5) vFinA = mix(1., 0.5, smoothstep(0.15, 1., aW));`;
   function fishMaterial(map, u, fin) {
@@ -272,8 +294,11 @@
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = FISH_VERT + sh.vertexShader.replace('#include <begin_vertex>', FISH_BEGIN);
-      sh.fragmentShader = 'varying float vFinA;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        ${fin ? 'diffuseColor.a *= vFinA;' : ''}`);
+      sh.fragmentShader = 'varying float vFinA; varying float vGape; varying float vSlit; varying float vDisp; uniform float uMouth; uniform float uGill;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        ${fin ? 'diffuseColor.a *= vFinA;' : `
+        // dark only where a straddling triangle has really been pulled open (vDisp is about half the gap there)
+        float open = max(4. * vGape * (1. - vGape), 4. * vSlit * (1. - vSlit)) * smoothstep(0.0015, 0.006, vDisp);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.05, 0.05), clamp(open * 1.6, 0., 0.92));`}`);
     };
     m.customProgramCacheKey = () => fin ? 'arowana-fin' : 'arowana-body';
     return m;
@@ -298,7 +323,7 @@
     const v3 = a => new THREE.Vector3(...a);
     const h = data.hinge;
     const u = {
-      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uBreath: { value: 0 }, uFinT: { value: 0 },
+      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uMouth: { value: 0 }, uGill: { value: 0 }, uFinT: { value: 0 },
       uPecL: { value: v3(h.pectoralL.root) }, uPecR: { value: v3(h.pectoralR.root) }, uPelL: { value: v3(h.pelvicL.root) }, uPelR: { value: v3(h.pelvicR.root) },
     };
     const model = new THREE.Group();
@@ -331,16 +356,22 @@
     const speed = F.held ? 0 : Math.hypot(...v);
     // phases integrate with time (no jumps when speed changes); slower, smaller beats when held
     F.u.uPhase.value += dt * (F.held ? 1.6 : 3.2 + 40 * speed + 3 * Math.abs(F.turn));
-    F.u.uAmp.value = F.held ? 0.006 : 0.016 + 0.03 * Math.min(Math.abs(F.turn), 0.5);
-    F.u.uTurn.value = F.held ? 0 : Math.max(-0.6, Math.min(0.6, F.turn * 1.4));
+    F.u.uAmp.value = F.held ? 0.006 : 0.016 + 0.06 * Math.min(Math.abs(F.turn), 0.5);
+    // turn bend: follows the yaw rate, with an extra kick while a turn is tightening
+    const dTurn = dt > 0 ? (F.turn - (F.prevTurn ?? F.turn)) / dt : 0; F.prevTurn = F.turn;
+    F.kick = (F.kick ?? 0) * 0.92 + dTurn * 0.08;
+    F.u.uTurn.value = F.held ? 0 : Math.max(-1.1, Math.min(1.1, F.turn * 1.8 + F.kick * 3));
     F.u.uFinT.value += dt * (F.held ? 0.7 : 1);
     F.phase += dt * (F.held ? 0.9 : 1.5);
     const whim = 0.5 + 0.5 * Math.sin(T * 0.23 + F.id.length);     // slow change in how wide the pectorals open
     F.u.uFlap.value = -0.12 + 0.28 * (0.5 + 0.5 * Math.sin(F.phase)) * (0.6 + 0.4 * whim);
     F.u.uFlapLag.value = 0.08 * Math.sin(F.phase - 1.2);
     F.u.uPelv.value = 0.05 + 0.07 * (0.5 + 0.5 * Math.sin(F.phase * 0.7 + 0.8));
-    F.breath += dt * 1.9;
-    F.u.uBreath.value = Math.pow(0.5 + 0.5 * Math.sin(F.breath), 2);
+    // breathing: mouth opens (water in), closes, then the gill covers flare (water out); depth varies slowly
+    F.breath += dt * 2.4;
+    const deep = 0.75 + 0.25 * Math.sin(T * 0.17 + 1.3);
+    F.u.uMouth.value = deep * Math.pow(Math.max(0, Math.sin(F.breath)), 1.3);
+    F.u.uGill.value = deep * Math.pow(Math.max(0, Math.sin(F.breath - 1.9)), 1.3);
   }
 
   // ---------- water surface ----------
@@ -595,15 +626,16 @@
     if (STD && surface) renderWaterPasses();
     renderer.render(scene, camera);
   }
+  let paused = false;   // test hook: stop the loop so a still frame can be inspected
   function loop() {
     requestAnimationFrame(loop);
-    if (document.hidden) { clock.getDelta(); return; }
+    if (paused || document.hidden) { clock.getDelta(); return; }
     const d = Math.min(clock.getDelta(), 0.1); acc += d;
     if (acc < frameMin * 0.95) return;
     const dt = Math.min(acc, 0.1); acc = 0;
     frame(dt);
   }
-  window.__aquarium = { frame, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
+  window.__aquarium = { frame, pause: v => { paused = v; }, scene, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
 
   // ---------- start ----------
   (async () => {

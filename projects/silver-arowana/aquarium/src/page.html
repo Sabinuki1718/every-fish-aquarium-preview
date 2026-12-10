@@ -1,0 +1,94 @@
+<meta charset="utf-8">
+<title>シルバーアロワナの水槽</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* The tank fills the screen on a dark stage; title top-left, controls along the bottom, the layout editor and the
+   fish info open as sheets above them. */
+:root{
+  --bg:#0f1317; --bg-2:#171d23; --ink:#e8ecef; --ink-soft:#a3aeb7; --accent:#d9b36c; --line:#334049; --sheet:#151b21;
+  --body:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+  color-scheme:dark;
+}
+/* always dark: the tank sits on a dark stage */
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden}
+#stage{position:relative;height:100%;background:radial-gradient(120% 90% at 50% 45%,var(--bg-2),var(--bg) 70%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:0;right:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;display:grid;gap:2px}
+h1{font-weight:600;font-size:clamp(19px,4.4vw,26px);letter-spacing:.06em;margin:0;text-wrap:balance}
+.hint{margin:0;color:var(--ink-soft);font-size:12.5px;line-height:1.6}
+body[data-mode="edit"] .hint-view,body[data-mode="view"] .hint-edit,body[data-watching="1"] .hint{display:none}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+button,select{font:500 14px var(--body);color:var(--ink);background:color-mix(in srgb,var(--sheet) 86%,transparent);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--sheet))}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;gap:0}
+.seg button:first-child{border-radius:999px 0 0 999px}.seg button:last-child{border-radius:0 999px 999px 0;border-left:0}
+.sheet-wrap{position:absolute;left:0;right:0;bottom:calc(var(--bar-h,64px) + 6px);display:flex;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.sheet{pointer-events:auto;width:min(560px,100%);max-height:46vh;overflow:auto;background:color-mix(in srgb,var(--sheet) 94%,transparent);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row > label{font-size:13px;color:var(--ink-soft);min-width:4.5em}
+input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.note{margin:0;font-size:12px;color:var(--ink-soft);line-height:1.6}
+#watch-bar{position:absolute;left:0;right:0;bottom:calc(var(--bar-h,64px) + 6px);display:flex;justify-content:center;gap:6px;pointer-events:none}
+#watch-bar button{pointer-events:auto}
+#info{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:min(320px,calc(100% - 24px));pointer-events:auto}
+#info details{background:color-mix(in srgb,var(--sheet) 90%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#info summary{cursor:pointer;font-weight:600;font-size:15px;list-style-position:inside}
+#info .sci{font-style:italic;color:var(--ink-soft);font-size:13px;margin:4px 0 6px}
+#info p{margin:0;font-size:13px;line-height:1.7}
+@media (max-width:600px){.sheet{max-height:34vh}}
+@media (max-width:600px){#info{top:auto;bottom:calc(var(--bar-h,64px) + 58px);left:12px;right:12px;width:auto}}
+#status{position:absolute;inset:0;display:grid;place-items:center;padding-inline:16px;text-align:center}
+#status div{display:grid;gap:10px;justify-items:center;max-width:30em}
+#status p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.7}
+#toast{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink)}
+.q{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft)}
+.q select{min-height:32px;padding:4px 10px;font-size:12px}
+</style>
+<div id="stage">
+  <canvas id="view" aria-label="シルバーアロワナの水槽：ガーネットサンドと左右の流木の150cm水槽を、シルバーアロワナ1匹が泳ぐ3D水槽"></canvas>
+  <header>
+    <h1>シルバーアロワナの水槽</h1>
+    <p class="hint hint-view">ドラッグで回転、ピンチ・ホイールで拡大。魚をタップすると近くで観察できます。</p>
+    <p class="hint hint-edit">流木をタップして選び、ドラッグで動かせます。下の欄でも調整できます。</p>
+  </header>
+  <div id="toast" role="status" hidden></div>
+  <div id="info" hidden>
+    <details id="info-box" open>
+      <summary id="info-name">シルバーアロワナ</summary>
+      <div class="sci" id="info-sci"></div>
+      <p id="info-text"></p>
+    </details>
+  </div>
+  <div id="watch-bar" hidden>
+    <button type="button" id="watch-stop" aria-pressed="false">止める</button>
+    <button type="button" id="watch-next">次の魚</button>
+    <button type="button" id="watch-all">全体へ</button>
+  </div>
+  <div class="sheet-wrap" id="edit-panel" hidden>
+    <div class="sheet">
+      <div class="row"><label for="obj-select">選択</label><select id="obj-select"><option value="">（なし）</option></select></div>
+      <div id="obj-controls" hidden style="display:grid;gap:10px">
+        <div class="row"><label for="pos-x">左右（cm）</label><input id="pos-x" type="range" min="-70" max="70" step="0.5"></div>
+        <div class="row"><label for="pos-z">前後（cm）</label><input id="pos-z" type="range" min="-25" max="25" step="0.5"></div>
+        <div class="row"><label for="rot-y">向き（度）</label><input id="rot-y" type="range" min="-180" max="180" step="1"></div>
+        <div class="row"><label>この流木の色</label><button type="button" data-color="dark">こげ茶</button><button type="button" data-color="weathered">白っぽい</button></div>
+      </div>
+      <div class="row"><label>流木をすべて</label><button type="button" data-all-color="dark">こげ茶にする</button><button type="button" data-all-color="weathered">白っぽくする</button></div>
+      <div class="row"><button type="button" id="reset">デフォルトに戻す</button></div>
+      <p class="note">配置と色はこのブラウザに保存され、次に開いたときに続きから表示されます。「デフォルトに戻す」で承認した配置と色に戻ります。</p>
+    </div>
+  </div>
+  <div class="bar" id="bar">
+    <span class="seg"><button type="button" id="mode-view" aria-pressed="true">眺める</button><button type="button" id="mode-edit" aria-pressed="false">配置を変更</button></span>
+    <button type="button" data-view="front">正面</button>
+    <button type="button" data-view="oblique">斜め</button>
+    <button type="button" data-view="top">上から</button>
+    <select id="watch-select" aria-label="観察"><option value="">観察：全体を見る</option></select>
+    <span class="q"><span id="quality-now"></span><select id="quality" aria-label="画質"><option value="auto">画質：自動</option><option value="standard">標準（水面の反射・屈折あり）</option><option value="light">軽量（スマホ向け）</option></select></span>
+  </div>
+  <div id="status"><div><p>読み込み中…</p><button type="button" hidden>再読み込み</button></div></div>
+</div>
+__SCRIPTS__

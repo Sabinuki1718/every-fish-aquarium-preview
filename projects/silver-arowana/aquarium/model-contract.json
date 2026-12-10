@@ -1,0 +1,19 @@
+{
+  "model": "arowana", "name_ja": "シルバーアロワナ", "scientific_name": "Osteoglossum bicirrhosum", "stage": "成魚（銀色）",
+  "source_glb": "species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb (Tripo, user-provided, approved 2026-12-10 '1はい')",
+  "web_geometry": "aquarium/models/arowana.json (tools/make_fish.py)",
+  "axes": {"source": "head +Y, back +Z, length 1", "aquarium": "head -X, back +Y, side Z, length 1 (x -0.5..0.5) scaled to 55 cm"},
+  "rig_in_glb": "none (no bones, morphs or clips)",
+  "fins": {
+    "method": "per-vertex weights from geometry (tools/fin_regions.py): w 0 at root .. 1 at edge, part 1 dorsal 2 anal 3 caudal 4 pectoral 5 pelvic 6 barbel",
+    "pectoral": "hinge about a line along x through the measured root; down/back rowing with tip lag; per-fish phase and a slow 'whim' in opening",
+    "pelvic": "small spread/fold about its root line",
+    "dorsal_anal": "travelling lateral ripple toward the rear, root fixed (w=0)",
+    "caudal": "follows the body wave + small extra flex",
+    "translucency": "fin triangles drawn as a separate transparent mesh; alpha 1 at the root -> 0.5 at the edge (texture rays kept)"
+  },
+  "mouth_gill": "aquarium shader: gill covers flare and lower jaw drops slightly on a breathing cycle",
+  "eyes": "not animated (realistic gaze motion only when realistic style is explicitly requested)",
+  "where": "all motion is runtime-only in the aquarium shader (per-fish uniforms); the GLB itself stays static (user-provided original kept unchanged)",
+  "verified": ["normal/light modes render without console errors (headless Chromium, SwiftShader)", "close-up watch view", "900-step swim loop: no contact with driftwood, dorsal fin 3.7 cm below the surface"]
+}

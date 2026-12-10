@@ -1,0 +1,639 @@
+/* シルバーアロワナの水槽 — three.js r170 (window.THREE) + AquariumLib (aquarium-state / mobile-quality / fish-watch).
+   Assets come from window.AQUARIUM_ASSETS: relative URLs (published page) or data: URIs (offline file).
+   Units: metres. Tank centre on the floor at the origin, front glass +z, left -x. Layout v1 (approved 2026-12-10). */
+(() => {
+  'use strict';
+  const A = window.AQUARIUM_ASSETS, LIB = window.AquariumLib;
+  const $ = id => document.getElementById(id);
+  const status = $('status');
+  const say = (text, retry) => {
+    status.hidden = false; status.querySelector('p').textContent = text;
+    status.querySelector('button').hidden = !retry;
+  };
+  status.querySelector('button').addEventListener('click', () => location.reload());
+
+  // ---------- quality ----------
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable: keep running */ } },
+  };
+  const QUALITY_KEY = 'silver-arowana:quality';
+  const urlQ = new URLSearchParams(location.search).get('quality');
+  const requested = urlQ || store.get(QUALITY_KEY) || 'auto';
+  const quality = LIB.chooseAquariumQuality({
+    userAgent: navigator.userAgent, userAgentMobile: navigator.userAgentData?.mobile,
+    maxTouchPoints: navigator.maxTouchPoints, coarsePointer: matchMedia('(pointer:coarse)').matches,
+    requestedQuality: requested,
+  });
+  $('quality').value = ['auto', 'standard', 'light'].includes(requested) ? requested : 'auto';
+  $('quality').addEventListener('change', e => { store.set(QUALITY_KEY, e.target.value); location.reload(); });
+  $('quality-now').textContent = quality.name === 'light' ? '軽量で表示中' : '標準で表示中';
+  const STD = quality.name === 'standard';
+
+  // ---------- renderer ----------
+  const canvas = $('view'), stage = $('stage');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, powerPreference: 'high-performance' });
+  } catch (e) {
+    say('この端末・ブラウザでは3D表示（WebGL）を開始できませんでした。別のブラウザで開くか、ほかのアプリを閉じてから再読み込みしてください。', true);
+    return;
+  }
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); say('画面の描画が中断されました（メモリー不足など）。再読み込みしてください。軽量表示にすると安定することがあります。', true);
+  });
+  const CLEAR = 0x0f1317, WATER_CLEAR = 0x1c3036;
+  renderer.setClearColor(CLEAR, 1);
+  if (STD) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.02, 20);
+  scene.add(new THREE.HemisphereLight(0xf4f7ff, 0x3a2626, 1.9));
+  const sun = new THREE.DirectionalLight(0xfff8ee, 1.6); sun.position.set(0.25, 1.6, 0.5); scene.add(sun);
+  if (STD) {
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -0.85, right: 0.85, top: 0.45, bottom: -0.45, near: 0.5, far: 2.5 });
+    sun.shadow.bias = -0.0008; sun.shadow.radius = 4;
+  }
+
+  // ---------- tank ----------
+  const L = A.layout, cm = 0.01;
+  const W = L.tank.w * cm, D = L.tank.d * cm, H = L.tank.h * cm, WL = L.tank.water * cm;
+  // garnet sand ~4 cm deep at the front, rising toward the back, with gentle undulation
+  const ground = (x, z) => 0.04 + 0.024 * (0.5 - z / D) + 0.004 * Math.sin(x * 4.3 + 1.3) * Math.cos(z * 6.1) + 0.002 * Math.sin(x * 11 + z * 7);
+
+  const uniformsCommon = { uTime: { value: 0 }, uCaustic: { value: STD ? 0.3 : 0.2 } };
+  const loader = new THREE.TextureLoader();
+  const tex = (url, { repeat, srgb = true } = {}) => new Promise((ok, fail) => loader.load(url, t => {
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; if (repeat) t.repeat.set(...repeat);
+    t.anisotropy = STD ? 8 : 2; ok(t);
+  }, undefined, () => fail(new Error('画像を読み込めませんでした: ' + url))));
+
+  // caustics: soft wandering bright veins, scaled for a 150 cm tank, weaker deeper down
+  const CAUSTIC = `
+    uniform float uTime; uniform float uCaustic; varying vec3 vWorldC;
+    float causticAt(vec2 p, float t){
+      float c = 0.;
+      c += sin(p.x*15. + t*0.8 + sin(p.y*12. - t*0.6)*1.6);
+      c += sin(p.y*17. - t*0.7 + sin(p.x*13. + t*0.5)*1.4);
+      c = 1. - abs(c*0.5);
+      return pow(clamp(c,0.,1.), 6.);
+    }
+`;
+  const withCaustics = (material, key, upOnly) => {
+    material.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, uniformsCommon);
+      sh.vertexShader = 'varying vec3 vWorldC; varying vec3 vWorldNC;\n' + sh.vertexShader.replace('#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvWorldC = (modelMatrix * vec4(transformed, 1.0)).xyz; vWorldNC = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = 'varying vec3 vWorldNC;\n' + CAUSTIC + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        float cDepth = clamp((${WL.toFixed(4)} - vWorldC.y) / ${WL.toFixed(4)}, 0., 1.);
+        float cUp = ${upOnly ? 'smoothstep(-0.1, 0.7, vWorldNC.y)' : '1.'};
+        diffuseColor.rgb *= 1. + uCaustic * cUp * causticAt(vWorldC.xz, uTime) * (1. - 0.55*cDepth);`);
+    };
+    material.customProgramCacheKey = () => key;
+    return material;
+  };
+
+  // closed sand bed: top follows ground(), sides and bottom closed; UVs from world position (1 tile = 20 cm)
+  function sandGeometry() {
+    const g = new THREE.BoxGeometry(W - 0.004, 1, D - 0.004, 150, 1, 60);
+    g.translate(0, 0.5, 0);
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, TILE = 0.2;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (p.getY(i) > 0.5) p.setY(i, ground(x, z)); else p.setY(i, 0.002);
+      const y = p.getY(i), nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i));
+      if (ny > 0.5) uv.setXY(i, x / TILE, z / TILE); else if (nx > 0.5) uv.setXY(i, z / TILE, y / TILE); else uv.setXY(i, x / TILE, y / TILE);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+
+  function backScreenTexture() {          // plain charcoal, a little lighter toward the top (approved: simple dark backscreen)
+    const c = document.createElement('canvas'); c.width = 16; c.height = 256;
+    const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#2a3238'); gr.addColorStop(0.55, '#1b2126'); gr.addColorStop(1, '#14181c');
+    x.fillStyle = gr; x.fillRect(0, 0, 16, 256);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+
+  let sandMat;
+  async function buildTank() {
+    const sandT = await tex(A.textures.sand);
+    sandMat = withCaustics(new THREE.MeshStandardMaterial({ map: sandT, color: 0x9c9c9c, bumpMap: sandT, bumpScale: 1.2, roughness: 0.92 }), 'sand', false);
+    const sand = new THREE.Mesh(sandGeometry(), sandMat); sand.receiveShadow = true; scene.add(sand);
+    // back screen: one-sided, facing the front, just behind the back glass (seen through from behind the tank)
+    const bs = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: backScreenTexture(), side: THREE.FrontSide }));
+    bs.position.set(0, H / 2, -D / 2 - 0.006); scene.add(bs);
+    // glass panes and dark trims
+    const glassMat = new THREE.MeshBasicMaterial({ color: 0xcfe2e6, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
+    for (const [w, h, x, y, z, ry] of [[W, H, 0, H / 2, D / 2, 0], [D, H, -W / 2, H / 2, 0, Math.PI / 2], [D, H, W / 2, H / 2, 0, Math.PI / 2], [W, H, 0, H / 2, -D / 2, 0]]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 4; scene.add(m);
+    }
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D)), new THREE.LineBasicMaterial({ color: 0x7c8a90 }));
+    edges.position.y = H / 2; scene.add(edges);
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.6 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.02, D + 0.02), trimMat); base.position.y = -0.01; scene.add(base);
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.7, D + 0.04), new THREE.MeshStandardMaterial({ color: 0x1d2226, roughness: 0.8 }));
+    stand.position.y = -0.37; scene.add(stand);
+  }
+
+  // ---------- driftwood (editable) ----------
+  const editables = new Map();      // id -> {root, kind, radius, label, meshes}
+  let woodMats;                     // colorId -> material
+  function seeded(id) { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
+  // one tapered limb along a smooth curve; UV: u around (one tile = 12 cm), v along the grain (one tile = 16 cm)
+  function limb(points, r0, r1) {
+    const curve = new THREE.CatmullRomCurve3(points.map(a => new THREE.Vector3(...a)));
+    const len = curve.getLength(), tub = Math.max(12, Math.round(len * 90)), rad = 12;
+    const g = new THREE.TubeGeometry(curve, tub, 1, rad, false);
+    const p = g.attributes.position, uv = g.attributes.uv, c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i <= tub; i++) {
+      const t = i / tub; curve.getPointAt(t, c);
+      const r = (r0 + (r1 - r0) * Math.pow(t, 0.8));
+      for (let j = 0; j <= rad; j++) {
+        const k = i * (rad + 1) + j;
+        v.set(p.getX(k), p.getY(k), p.getZ(k)).sub(c);
+        const bump = 1 + 0.12 * Math.sin(j * 2.1 + i * 0.7) * Math.sin(i * 0.37);
+        v.multiplyScalar(r * bump);
+        p.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z);
+        uv.setXY(k, (j / rad) * Math.max(2 * Math.PI * r / 0.12, 0.25), t * len / 0.16);
+      }
+    }
+    // close the far end with a small cap (tips are thin)
+    g.computeVertexNormals();
+    return { g, curve };
+  }
+  function woodGeometry(o) {
+    // local frame: root at the origin on the sand, the trunk leaning toward +x (inward for the left piece; the right
+    // piece is mirrored). Tips are kept below the water line (55 cm) as promised with the approved sample.
+    const rnd = seeded(o.id), s = o.scale, parts = [];
+    const lean = o.lean ?? 1, top = Math.min(0.44, 0.46 * s);
+    const trunk = [[0, -0.03, 0], [0.035 * lean, 0.12, 0.01], [0.08 * lean, 0.25, -0.01], [0.12 * lean, top * 0.82, 0.02], [0.15 * lean, top, 0]];
+    const T = limb(trunk, 0.034 * s, 0.009); parts.push(T.g);
+    const P = new THREE.Vector3();
+    const branches = [[.28, .9, .8, .65, .2], [.42, -.35, 1, -.55, .17], [.58, 1, .55, -.25, .23], [.7, .45, 1, .45, .16], [.84, 1, .25, 0, .17], [.2, -.9, .45, .55, .12], [.5, .9, .15, .85, .14]];
+    for (const [t, dx, dy, dz, len0] of branches) {
+      T.curve.getPointAt(t, P);
+      const len = len0 * s, k = dx > 0 ? 0.6 : 1;     // inward branches kept short: open water in the centre
+      let end = [P.x + dx * k * len * lean + (rnd() - .5) * 0.03, P.y + dy * len + rnd() * 0.02, P.z + dz * len];
+      end[1] = Math.min(end[1], 0.47);
+      const mid = [(P.x + end[0]) / 2 + (rnd() - .5) * 0.02, (P.y + end[1]) / 2 + 0.02, (P.z + end[2]) / 2];
+      const B = limb([[P.x, P.y, P.z], mid, end], 0.016 * s * (1.15 - t * 0.6), 0.003); parts.push(B.g);
+      const Q = B.curve.getPointAt(0.6);
+      const tw = [Q.x + dx * k * 0.05 * lean + (rnd() - .5) * 0.02, Math.min(Q.y + 0.07, 0.49), Q.z + (rnd() - .5) * 0.05];
+      parts.push(limb([[Q.x, Q.y, Q.z], [(Q.x + tw[0]) / 2, (Q.y + tw[1]) / 2 + 0.01, (Q.z + tw[2]) / 2], tw], 0.006 * s, 0.0015).g);
+    }
+    // roots spreading into the sand
+    parts.push(limb([[-0.07 * lean, 0.0, 0.05], [-0.02 * lean, 0.03, 0.02], [0.02 * lean, 0.035, -0.01], [0.08 * lean, 0.0, -0.06]], 0.022 * s, 0.01).g);
+    parts.push(limb([[0.0, 0.03, 0.0], [-0.05 * lean, 0.015, -0.06], [-0.1 * lean, -0.01, -0.1]], 0.016 * s, 0.008).g);
+    return parts;
+  }
+  function makeWood(o) {
+    const root = new THREE.Group(), meshes = [];
+    for (const g of woodGeometry(o)) {
+      const m = new THREE.Mesh(g, woodMats.dark); m.castShadow = STD; m.receiveShadow = STD; root.add(m); meshes.push(m);
+    }
+    root.userData.id = o.id; scene.add(root);
+    editables.set(o.id, { root, meshes, kind: 'wood', radius: 0.12, label: o.label });
+  }
+
+  // ---------- layout state (approved layout v1 -> aquarium-state) ----------
+  const woods = L.objects.filter(o => o.kind === 'driftwood').map((o, k) => ({ ...o, lean: o.pos[0] < 0 ? 1 : -1, label: o.pos[0] < 0 ? '左の流木' : '右の流木' }));
+  const approved = woods.map(o => ({ id: o.id, kind: 'wood', position: [o.pos[0] * cm, 0, o.pos[2] * cm], rotation: [0, (o.rot_y_deg || 0) * Math.PI / 180, 0] }));
+  const COLOR_IDS = { 'dark-brown': 'dark', 'grey-weathered': 'weathered' };   // layout.json names -> material ids
+  const DEFAULT_COLORS = Object.fromEntries(woods.map(o => [o.id, COLOR_IDS[o.color] || o.color || 'dark']));
+  const REVISION = 'layout-v' + L.version;
+  const SAVE_KEY = 'silver-arowana:aquarium:' + REVISION;
+  const state = LIB.createAquariumState(approved, { palette: ['dark', 'weathered'], revision: REVISION });
+  let woodColors = { ...DEFAULT_COLORS };
+  function clampPos(id, x, z) {
+    const r = 0.05;
+    return [Math.min(W / 2 - r, Math.max(-W / 2 + r, x)), Math.min(D / 2 - r, Math.max(-D / 2 + r, z))];
+  }
+  function applyState() {
+    for (const o of state.snapshot().objects) {
+      const e = editables.get(o.id); if (!e) continue;
+      const [x, z] = clampPos(o.id, o.position[0], o.position[2]);
+      e.root.position.set(x, ground(x, z) - 0.012, z); e.root.rotation.y = o.rotation[1];
+      for (const m of e.meshes) m.material = woodMats[woodColors[o.id]] || woodMats.dark;
+    }
+    updatePanel();
+  }
+  const save = () => store.set(SAVE_KEY, JSON.stringify({ layout: state.snapshot(), colors: woodColors }));
+  function loadSaved() {
+    const raw = store.get(SAVE_KEY); if (!raw) return false;
+    try {
+      const s = JSON.parse(raw);
+      if (!state.load(s.layout)) return false;
+      for (const id of Object.keys(DEFAULT_COLORS)) if (s.colors && woodMats[s.colors[id]]) woodColors[id] = s.colors[id];
+      return true;
+    } catch { return false; }
+  }
+
+  // ---------- fish ----------
+  // Geometry: head -X, back +Y, body length 1 (x -0.5 snout .. 0.5 tail). aW: 0 at the fin root .. 1 at its edge;
+  // aPart: 0 body, 1 dorsal, 2 anal, 3 caudal, 4 pectoral, 5 pelvic, 6 barbel. All motion is per-fish uniforms.
+  const fishes = [];
+  const FISH_VERT = `
+    attribute float aW; attribute float aPart; varying float vFinA;
+    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uBreath; uniform float uFinT;
+    uniform vec3 uPecL; uniform vec3 uPecR; uniform vec3 uPelL; uniform vec3 uPelR;
+    vec3 hingeX(vec3 p, vec3 r, float ang){       // rotate about a line along x through r (fin root)
+      vec2 q = p.yz - r.yz; float c = cos(ang), s = sin(ang);
+      return vec3(p.x, r.y + c*q.x - s*q.y, r.z + s*q.x + c*q.y);
+    }
+`;
+  const FISH_BEGIN = `#include <begin_vertex>
+    float side = transformed.z >= 0. ? 1. : -1.;
+    vFinA = 1.;
+    if (aPart > 3.5 && aPart < 4.5) {          // pectoral: rows down/back from its root line, tips lagging
+      vec3 r = side > 0. ? uPecL : uPecR;
+      float ang = side * (uFlap * aW + uFlapLag * aW * aW);
+      transformed = hingeX(transformed, r, ang);
+    } else if (aPart > 4.5 && aPart < 5.5) {   // pelvic: small spread and fold
+      vec3 r = side > 0. ? uPelL : uPelR;
+      transformed = hingeX(transformed, r, -side * uPelv * aW);
+    } else if (aPart > 0.5 && aPart < 2.5) {   // dorsal / anal: long fins, a travelling ripple toward the rear
+      transformed.z += aW * 0.009 * sin(uFinT * 1.3 - transformed.x * 9. + aPart * 1.7);
+    } else if (aPart > 5.5) {                  // barbels: drift
+      transformed.z += aW * 0.006 * sin(uFinT * 1.1 + side);
+      transformed.y += aW * 0.004 * sin(uFinT * 0.8 + 1.);
+    }
+    // breathing: gill covers flare a little; the lower jaw drops slightly
+    float gill = smoothstep(-0.37, -0.31, transformed.x) * (1. - smoothstep(-0.29, -0.24, transformed.x)) * step(aPart, 0.5);
+    transformed.z *= 1. + gill * 0.045 * uBreath;
+    float jaw = smoothstep(-0.43, -0.48, transformed.x) * step(transformed.y, 0.015) * step(aPart, 0.5);
+    transformed.y -= jaw * 0.006 * uBreath;
+    // body wave: mostly behind the middle (arowanas cruise with the rear body and the long dorsal/anal fins)
+    float s = clamp(transformed.x + 0.5, 0., 1.);
+    float bend = uAmp * pow(smoothstep(0.2, 1., s), 1.5);
+    transformed.z += bend * sin(uPhase - s * 5.2) + uTurn * s * s * 0.06;
+    if (aPart > 2.5 && aPart < 3.5) transformed.z += aW * uAmp * 0.5 * sin(uPhase - 6.);
+    if (aPart > 0.5 && aPart < 5.5) vFinA = mix(1., 0.5, smoothstep(0.15, 1., aW));`;
+  function fishMaterial(map, u, fin) {
+    const m = new THREE.MeshPhongMaterial({ map, specular: 0x8c949a, shininess: 38, side: THREE.DoubleSide, transparent: fin, depthWrite: !fin });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = FISH_VERT + sh.vertexShader.replace('#include <begin_vertex>', FISH_BEGIN);
+      sh.fragmentShader = 'varying float vFinA;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        ${fin ? 'diffuseColor.a *= vFinA;' : ''}`);
+    };
+    m.customProgramCacheKey = () => fin ? 'arowana-fin' : 'arowana-body';
+    return m;
+  }
+  async function loadFish(f, i) {
+    const M = A.models[f.model];
+    const res = await fetch(M.geometry);
+    if (!res.ok) throw new Error('モデルを読み込めませんでした: ' + M.geometry);
+    const data = await res.json();
+    const map = await tex(M[quality.name === 'light' ? 'light' : 'standard']);
+    map.flipY = false; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;   // glTF UVs
+    const pos = new THREE.Float32BufferAttribute(data.p, 3), nor = new THREE.Float32BufferAttribute(data.n, 3), uvA = new THREE.Float32BufferAttribute(data.uv, 2);
+    const wA = new THREE.Float32BufferAttribute(data.w, 1), pA = new THREE.Float32BufferAttribute(data.part, 1);
+    // split triangles: fin sheets (translucent toward their edges) and the opaque body
+    const bodyIdx = [], finIdx = [];
+    for (let k = 0; k < data.i.length; k += 3) {
+      const a = data.i[k], b = data.i[k + 1], c = data.i[k + 2];
+      const isFin = [a, b, c].some(v => data.part[v] >= 1 && data.part[v] <= 5 && data.w[v] > 0.35);
+      (isFin ? finIdx : bodyIdx).push(a, b, c);
+    }
+    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
+    const v3 = a => new THREE.Vector3(...a);
+    const h = data.hinge;
+    const u = {
+      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uBreath: { value: 0 }, uFinT: { value: 0 },
+      uPecL: { value: v3(h.pectoralL.root) }, uPecR: { value: v3(h.pectoralR.root) }, uPelL: { value: v3(h.pelvicL.root) }, uPelR: { value: v3(h.pelvicR.root) },
+    };
+    const model = new THREE.Group();
+    const body = new THREE.Mesh(geo(bodyIdx), fishMaterial(map, u, false));
+    const fins = new THREE.Mesh(geo(finIdx), fishMaterial(map, u, true)); fins.renderOrder = 2;
+    for (const m of [body, fins]) { m.frustumCulled = false; m.castShadow = STD; model.add(m); }
+    const root = new THREE.Group(); root.add(model);
+    root.scale.setScalar(f.length_cm * cm); root.rotation.order = 'YZX'; root.userData.fishId = f.id; scene.add(root);
+    fishes.push({ id: f.id, root, u, path: f.path, t: 0, held: false, phase: i * 1.3, breath: 0 });
+  }
+  // upper-layer cruising loop through the open centre, between the two pieces of wood
+  const PATH = { c: [0.0, 0.41, 0.06], a: [0.15, 0.015, 0.11], w: 0.22, ph: 0.4 };
+  const pathAt = t => {
+    const u = PATH.w * t + PATH.ph;
+    const x = PATH.a[0] * Math.sin(u) + 0.03 * Math.sin(2 * u + 0.7);
+    const y = PATH.c[1] + PATH.a[1] * Math.sin(0.5 * u + 1.1);
+    const z = PATH.c[2] + PATH.a[2] * Math.cos(u);
+    const dx = PATH.a[0] * Math.cos(u) * PATH.w + 0.06 * Math.cos(2 * u + 0.7) * PATH.w;
+    const dy = PATH.a[1] * 0.5 * Math.cos(0.5 * u + 1.1) * PATH.w, dz = -PATH.a[2] * Math.sin(u) * PATH.w;
+    return { p: [x, y, z], v: [dx, dy, dz] };
+  };
+  function updateFish(F, dt, T) {
+    if (!F.held) F.t += dt;
+    const { p, v } = pathAt(F.t), hs = Math.hypot(v[0], v[2]);
+    F.root.position.set(...p);
+    const yaw = Math.atan2(v[2], -v[0]);
+    let dyaw = yaw - (F.yaw ?? yaw); dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+    F.yaw = yaw; F.turn = (F.turn ?? 0) * 0.94 + (dt > 0 && !F.held ? dyaw / dt : 0) * 0.06;
+    F.root.rotation.set(-0.25 * F.turn, yaw, -Math.atan2(v[1], hs) * 0.7);
+    const speed = F.held ? 0 : Math.hypot(...v);
+    // phases integrate with time (no jumps when speed changes); slower, smaller beats when held
+    F.u.uPhase.value += dt * (F.held ? 1.6 : 3.2 + 40 * speed + 3 * Math.abs(F.turn));
+    F.u.uAmp.value = F.held ? 0.006 : 0.016 + 0.03 * Math.min(Math.abs(F.turn), 0.5);
+    F.u.uTurn.value = F.held ? 0 : Math.max(-0.6, Math.min(0.6, F.turn * 1.4));
+    F.u.uFinT.value += dt * (F.held ? 0.7 : 1);
+    F.phase += dt * (F.held ? 0.9 : 1.5);
+    const whim = 0.5 + 0.5 * Math.sin(T * 0.23 + F.id.length);     // slow change in how wide the pectorals open
+    F.u.uFlap.value = -0.12 + 0.28 * (0.5 + 0.5 * Math.sin(F.phase)) * (0.6 + 0.4 * whim);
+    F.u.uFlapLag.value = 0.08 * Math.sin(F.phase - 1.2);
+    F.u.uPelv.value = 0.05 + 0.07 * (0.5 + 0.5 * Math.sin(F.phase * 0.7 + 0.8));
+    F.breath += dt * 1.9;
+    F.u.uBreath.value = Math.pow(0.5 + 0.5 * Math.sin(F.breath), 2);
+  }
+
+  // ---------- water surface ----------
+  let surface, rtRefr, rtRefl, reflCam;
+  function buildWater() {
+    const res = new THREE.Vector2();
+    if (STD) {
+      rtRefr = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: true });
+      rtRefl = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: true });
+      reflCam = camera.clone();
+    }
+    const mat = new THREE.ShaderMaterial({
+      transparent: !STD, side: THREE.DoubleSide, depthWrite: true,
+      uniforms: {
+        uTime: uniformsCommon.uTime, uRefr: { value: STD ? rtRefr.texture : null }, uRefl: { value: STD ? rtRefl.texture : null },
+        uReflVP: { value: new THREE.Matrix4() }, uRes: { value: res }, uUseRT: { value: STD ? 1 : 0 },
+        uTint: { value: new THREE.Color(0x9cc6c8) }, uSky: { value: new THREE.Color(0x3a454d) }, uHalf: { value: new THREE.Vector2(W / 2, D / 2) },
+      },
+      vertexShader: `
+        uniform float uTime; uniform mat4 uReflVP; varying vec3 vW; varying vec4 vReflClip; varying vec3 vN;
+        float wave(vec2 p, float t){ return 0.0016*sin(p.x*9.+t*1.1) + 0.0012*sin(p.y*13.-t*0.9+p.x*3.) + 0.0006*sin((p.x+p.y)*23.+t*1.8); }
+        void main(){
+          vec4 w = modelMatrix * vec4(position,1.);
+          float e = 0.002;
+          float h = wave(w.xz,uTime), hx = wave(w.xz+vec2(e,0.),uTime), hz = wave(w.xz+vec2(0.,e),uTime);
+          w.y += h; vN = normalize(vec3(-(hx-h)/e, 1., -(hz-h)/e));
+          vW = w.xyz; vReflClip = uReflVP * w;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `
+        uniform sampler2D uRefr; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uUseRT; uniform float uTime;
+        uniform vec3 uTint; uniform vec3 uSky; uniform vec2 uHalf;
+        varying vec3 vW; varying vec4 vReflClip; varying vec3 vN;
+        void main(){
+          vec3 V = normalize(cameraPosition - vW);
+          bool above = cameraPosition.y > vW.y;
+          vec3 N = above ? vN : -vN;
+          float cosT = clamp(abs(dot(V, N)), 0., 1.);
+          vec2 sUV = gl_FragCoord.xy / uRes;
+          vec2 off = vN.xz * 0.35;
+          vec3 refr = uUseRT > .5 ? texture2D(uRefr, clamp(sUV + off, 0.001, .999)).rgb : uTint;
+          vec3 col;
+          if (above) {
+            float fres = 0.04 + 0.6 * pow(1. - cosT, 5.);
+            col = mix(refr * mix(vec3(1.), uTint, .2), uSky, fres);
+          } else {
+            vec2 rUV = vReflClip.xy / vReflClip.w * .5 + .5;
+            vec3 refl = uUseRT > .5 ? texture2D(uRefl, clamp(rUV + off, 0.001, .999)).rgb : uTint * .6;
+            float tir = 1. - smoothstep(0.6, 0.72, cosT);          // total internal reflection past ~48.6 deg
+            col = mix(mix(refr, uSky, .25), refl, max(tir, 0.2));
+          }
+          vec3 L = normalize(vec3(0.25, 1.6, 0.5));
+          float spec = pow(max(dot(reflect(-L, vN), V), 0.), 120.);
+          col += spec * 0.4;
+          vec2 edge = uHalf - abs(vW.xz);                          // meniscus: a fine bright line along the glass
+          col += 0.16 * (1. - smoothstep(0.0, 0.006, min(edge.x, edge.y)));
+          gl_FragColor = vec4(col, uUseRT > .5 ? 1. : 0.22 + 0.4 * (1. - cosT));
+          #include <colorspace_fragment>
+        }`,
+    });
+    surface = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.002, D - 0.002, STD ? 120 : 60, STD ? 48 : 24), mat);
+    surface.rotation.x = -Math.PI / 2; surface.position.y = WL; surface.renderOrder = 3; scene.add(surface);
+    return res;
+  }
+  let surfRes;
+
+  // ---------- camera & views ----------
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.minDistance = 0.5; controls.maxDistance = 6;
+  controls.maxPolarAngle = Math.PI * 0.62; controls.target.set(0, 0.3, 0);
+  function fitDistance(margin = 1.08) {
+    const vFov = THREE.MathUtils.degToRad(camera.fov), hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    return Math.max((W / 2 * margin) / Math.tan(hFov / 2) + D / 2, (H / 2 * margin) / Math.tan(vFov / 2) + D / 2);
+  }
+  const VIEWS = {
+    front: () => [[0, 0.32, fitDistance()], [0, 0.29, 0]],
+    oblique: () => { const d = fitDistance(1.0); return [[-d * 0.55, 0.3 + d * 0.32, d * 0.76], [0, 0.24, 0]]; },
+    top: () => [[0, fitDistance(1.1) + WL, 0.001], [0, 0, 0]],
+  };
+  function setView(n) { endWatch(); const [p, t] = VIEWS[n](); camera.position.set(...p); controls.target.set(...t); controls.update(); }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    const size = LIB.aquariumDrawingSize(quality, r.width, r.height, devicePixelRatio);
+    renderer.setPixelRatio(size.pixelRatio); renderer.setSize(size.cssWidth, size.cssHeight, false);
+    camera.aspect = size.cssWidth / size.cssHeight; camera.fov = camera.aspect < 1 ? 50 : 34; camera.updateProjectionMatrix();
+    const dw = size.drawingWidth, dh = size.drawingHeight;
+    if (rtRefr) { rtRefr.setSize(dw >> 1, dh >> 1); rtRefl.setSize(dw >> 1, dh >> 1); }
+    surfRes?.set(dw, dh);
+    stage.style.setProperty('--bar-h', $('bar').getBoundingClientRect().height + 'px');
+  }
+
+  // ---------- watch one fish ----------
+  let watching = null, lastFishPos = null;
+  const INFO = L.info;
+  function startWatch(id) {
+    const F = fishes.find(f => f.id === id); if (!F) return;
+    if (mode === 'edit') setMode('view');
+    watching = id; document.body.dataset.watching = '1';
+    const p = F.root.position.toArray();
+    const s = LIB.watchStart(p, F.yaw ?? 0, { aspect: camera.aspect, distance: camera.aspect < 1 ? 1.35 : 0.72, lift: 0.02 });
+    camera.position.set(...LIB.clampWatchCamera(s.camera, { w: W, d: D }, { margin: 0.03, floorY: 0.1 }));
+    controls.target.set(...s.target); controls.minDistance = 0.25; controls.update();
+    lastFishPos = p;
+    renderer.setClearColor(WATER_CLEAR, 1);
+    $('watch-bar').hidden = false; $('watch-select').value = id;
+    F.held = false; $('watch-stop').setAttribute('aria-pressed', 'false'); $('watch-stop').textContent = '止める';
+    const info = INFO[F.id] || INFO.default;
+    $('info-name').textContent = info[0]; $('info-sci').textContent = info[1]; $('info-text').textContent = info[2];
+    $('info').hidden = false; $('info-box').open = true;
+  }
+  function endWatch() {
+    if (!watching) return;
+    const F = fishes.find(f => f.id === watching); if (F) F.held = false;
+    watching = null; delete document.body.dataset.watching;
+    renderer.setClearColor(CLEAR, 1); controls.minDistance = 0.5;
+    $('watch-bar').hidden = true; $('info').hidden = true; $('watch-select').value = '';
+  }
+  $('watch-stop').addEventListener('click', () => {
+    const F = fishes.find(f => f.id === watching); if (!F) return;
+    F.held = !F.held; $('watch-stop').setAttribute('aria-pressed', String(F.held)); $('watch-stop').textContent = F.held ? '泳がせる' : '止める';
+  });
+  $('watch-next').addEventListener('click', () => startWatch(LIB.nextWatchId(fishes.map(f => f.id), watching)));
+  $('watch-all').addEventListener('click', () => setView('front'));
+  $('watch-select').addEventListener('change', e => e.target.value ? startWatch(e.target.value) : setView('front'));
+  function followWatch() {
+    const F = fishes.find(f => f.id === watching); if (!F) return;
+    const p = F.root.position.toArray(), d = LIB.followDelta(lastFishPos, p); lastFishPos = p;
+    camera.position.x += d[0]; camera.position.y += d[1]; camera.position.z += d[2];
+    controls.target.x += d[0]; controls.target.y += d[1]; controls.target.z += d[2];
+    camera.position.set(...LIB.clampWatchCamera(camera.position.toArray(), { w: W, d: D }, { margin: 0.03, floorY: 0.1 }));
+  }
+
+  // ---------- editing ----------
+  let mode = 'view', selected = null, drag = null;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.06, 64), new THREE.MeshBasicMaterial({ color: 0xd9b36c, transparent: true, opacity: .8, depthTest: false }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 5; ring.visible = false; scene.add(ring);
+  function setMode(m) {
+    mode = m; document.body.dataset.mode = m;
+    $('mode-view').setAttribute('aria-pressed', m === 'view'); $('mode-edit').setAttribute('aria-pressed', m === 'edit');
+    $('edit-panel').hidden = m !== 'edit';
+    if (m === 'edit') endWatch();
+    if (m === 'view') select(null); else if (!selected) select(approved[0].id);
+    resize();
+  }
+  $('mode-view').addEventListener('click', () => setMode('view'));
+  $('mode-edit').addEventListener('click', () => setMode('edit'));
+  function select(id) {
+    selected = id; ring.visible = !!id; $('obj-select').value = id || '';
+    updatePanel();
+  }
+  function updatePanel() {
+    if (!selected) { $('obj-controls').hidden = true; return; }
+    const e = editables.get(selected), o = state.snapshot().objects.find(o => o.id === selected);
+    $('obj-controls').hidden = false;
+    $('pos-x').value = (o.position[0] / cm).toFixed(1); $('pos-z').value = (o.position[2] / cm).toFixed(1);
+    $('rot-y').value = Math.round(((THREE.MathUtils.radToDeg(o.rotation[1]) + 540) % 360) - 180);
+    document.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === woodColors[selected])));
+    ring.scale.setScalar(e.radius); ring.position.set(e.root.position.x, e.root.position.y + 0.03, e.root.position.z);
+  }
+  function setTransform(id, x, z, ry) {
+    const [cx, cz] = clampPos(id, x, z);
+    state.setTransform(id, { position: [cx, 0, cz], rotation: [0, ry, 0] }); applyState(); save();
+  }
+  const current = id => state.snapshot().objects.find(o => o.id === id);
+  $('obj-select').addEventListener('change', e => select(e.target.value || null));
+  for (const [inp, f] of [['pos-x', (o, v) => [v * cm, o.position[2], o.rotation[1]]], ['pos-z', (o, v) => [o.position[0], v * cm, o.rotation[1]]],
+    ['rot-y', (o, v) => [o.position[0], o.position[2], THREE.MathUtils.degToRad(v)]]]) {
+    $(inp).addEventListener('input', e => { if (!selected) return; const o = current(selected); setTransform(selected, ...f(o, Number(e.target.value))); });
+  }
+  document.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
+    if (!selected) return; woodColors[selected] = b.dataset.color; applyState(); save();
+  }));
+  document.querySelectorAll('[data-all-color]').forEach(b => b.addEventListener('click', () => {
+    for (const id of Object.keys(woodColors)) woodColors[id] = b.dataset.allColor; applyState(); save();
+  }));
+  $('reset').addEventListener('click', () => { state.restoreDefault(); woodColors = { ...DEFAULT_COLORS }; applyState(); save(); flash('承認した配置と色に戻しました'); });
+  function flash(text) { const n = $('toast'); n.textContent = text; n.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(() => n.hidden = true, 2200); }
+
+  function setRay(ev) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+  }
+  function pickWood(ev) {
+    setRay(ev);
+    const hits = ray.intersectObjects([...editables.values()].map(e => e.root), true);
+    for (const h of hits) { let o = h.object; while (o && !o.userData.id) o = o.parent; if (o) return { id: o.userData.id, point: h.point }; }
+    return null;
+  }
+  function pickFish(ev) {             // the nearest thing hit must be a fish (wood in front blocks the pick)
+    setRay(ev);
+    const targets = [...fishes.map(f => f.root), ...[...editables.values()].map(e => e.root)];
+    const hits = ray.intersectObjects(targets, true);
+    if (!hits.length) return null;
+    let o = hits[0].object; while (o && !o.userData.fishId) o = o.parent;
+    return o ? o.userData.fishId : null;
+  }
+  let down = null;
+  canvas.addEventListener('pointerdown', ev => {
+    down = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    if (mode !== 'edit') return;
+    const p = pickWood(ev);
+    if (!p) return;
+    select(p.id);
+    const e = editables.get(p.id);
+    plane.constant = -e.root.position.y;
+    ray.ray.intersectPlane(plane, hit);
+    drag = { id: p.id, dx: e.root.position.x - hit.x, dz: e.root.position.z - hit.z, pointer: ev.pointerId };
+    controls.enabled = false; canvas.setPointerCapture(ev.pointerId);
+  });
+  canvas.addEventListener('pointermove', ev => {
+    if (!drag || ev.pointerId !== drag.pointer) return;
+    setRay(ev);
+    if (!ray.ray.intersectPlane(plane, hit)) return;
+    const o = current(drag.id);
+    const [cx, cz] = clampPos(drag.id, hit.x + drag.dx, hit.z + drag.dz);
+    state.setTransform(drag.id, { position: [cx, 0, cz], rotation: o.rotation }); applyState();
+  });
+  const endDrag = ev => { if (!drag) return; if (ev.pointerId === drag.pointer) { drag = null; controls.enabled = true; save(); } };
+  canvas.addEventListener('pointerup', ev => {
+    endDrag(ev);
+    if (mode === 'view' && down && down.id === ev.pointerId && LIB.isTap(down, { x: ev.clientX, y: ev.clientY })) {
+      const id = pickFish(ev); if (id) startWatch(id);
+    }
+    down = null;
+  });
+  canvas.addEventListener('pointercancel', ev => { endDrag(ev); down = null; });
+
+  // ---------- loop ----------
+  const clock = new THREE.Clock(); let acc = 0, t = 0;
+  const frameMin = 1 / quality.fps;
+  const tmpTarget = new THREE.Vector3();
+  function renderWaterPasses() {
+    surface.visible = false; const rv = ring.visible; ring.visible = false;
+    renderer.setRenderTarget(rtRefr); renderer.render(scene, camera);
+    reflCam.copy(camera);
+    reflCam.position.set(camera.position.x, 2 * WL - camera.position.y, camera.position.z);
+    tmpTarget.copy(controls.target); tmpTarget.y = 2 * WL - tmpTarget.y;
+    reflCam.up.set(0, 1, 0); reflCam.lookAt(tmpTarget); reflCam.updateMatrixWorld();
+    surface.material.uniforms.uReflVP.value.multiplyMatrices(reflCam.projectionMatrix, reflCam.matrixWorldInverse);
+    renderer.setRenderTarget(rtRefl); renderer.render(scene, reflCam);
+    renderer.setRenderTarget(null); surface.visible = true; ring.visible = rv;
+  }
+  function frame(dt) {
+    t += dt; uniformsCommon.uTime.value = t;
+    for (const F of fishes) updateFish(F, dt, t);
+    if (watching) followWatch();
+    controls.update();
+    if (STD && surface) renderWaterPasses();
+    renderer.render(scene, camera);
+  }
+  function loop() {
+    requestAnimationFrame(loop);
+    if (document.hidden) { clock.getDelta(); return; }
+    const d = Math.min(clock.getDelta(), 0.1); acc += d;
+    if (acc < frameMin * 0.95) return;
+    const dt = Math.min(acc, 0.1); acc = 0;
+    frame(dt);
+  }
+  window.__aquarium = { frame, setView, startWatch, endWatch, setMode, fishes, state, renderer, camera, controls, quality, get woodColors() { return woodColors; } };
+
+  // ---------- start ----------
+  (async () => {
+    try {
+      say('水槽を準備しています…');
+      const [darkT, greyT] = await Promise.all([tex(A.textures.wood), tex(A.textures.woodWeathered)]);
+      const woodMat = map => withCaustics(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: 0.86 }), 'wood', true);
+      woodMats = { dark: woodMat(darkT), weathered: woodMat(greyT) };
+      await buildTank();
+      for (const o of woods) makeWood(o);
+      const sel = $('obj-select');
+      for (const o of approved) sel.append(new Option(editables.get(o.id).label, o.id));
+      if (loadSaved()) flash('前回の配置を読み込みました');
+      applyState();
+      surfRes = buildWater();
+      resize(); setView('front');
+      addEventListener('resize', resize);
+      say('アロワナを呼んでいます…');
+      for (const [i, f] of L.fish.entries()) await loadFish(f, i);
+      for (const f of L.fish) $('watch-select').append(new Option('観察：' + (L.info[f.id] || L.info.default)[0], f.id));
+      status.hidden = true;
+      loop();
+    } catch (e) {
+      console.error(e);
+      say('読み込みに失敗しました。通信状態を確かめて再読み込みしてください。（' + (e.message || e) + '）', true);
+    }
+  })();
+  setMode('view');
+})();

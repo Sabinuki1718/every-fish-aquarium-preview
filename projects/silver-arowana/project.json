@@ -67,7 +67,7 @@
     }
   ],
   "layout": {
-    "status": "waiting_approval",
+    "status": "approved",
     "request": {
       "quote": "3ガーネットサンドのシンプルな水槽 両脇に流木2つの凹型構図 4 150cm水槽に1匹 簡単な3Dサンプルで"
     },
@@ -79,10 +79,34 @@
       "layout/v1/top.png",
       "layout/v1/layout.json"
     ],
-    "note": "簡易3Dシーンのレンダー（完成画面ではない）"
+    "note": "簡易3Dシーンのレンダー（完成画面ではない）",
+    "approved_at": "2026-12-10",
+    "approval_quote": "ok"
   },
   "aquarium": {
-    "status": "not_started"
+    "status": "done",
+    "version": 1,
+    "built_at": "2026-12-10",
+    "files": {
+      "published_page": "aquarium/index.html (+ app.js, lib.js, models/, textures/)",
+      "offline": "aquarium/aquarium-offline.html",
+      "source": "aquarium/src/",
+      "build": "aquarium/tools/build_aquarium.py",
+      "model_contract": "aquarium/model-contract.json"
+    },
+    "textures": {
+      "garnet-sand": "textures/source/garnet-sand.jpg (user-generated, 2026-12-10) -> textures/garnet-sand.jpg",
+      "driftwood": "textures/source/driftwood-bark.jpg (user-generated) -> textures/driftwood-bark.jpg, -weathered.jpg (color-corrected variant)"
+    },
+    "notes": [
+      "driftwood tips kept below the water line as noted with the approved sample",
+      "wood colors: dark (default) / weathered, per piece and all",
+      "fish path: upper layer y 0.40-0.42 m, center open water"
+    ],
+    "unverified": [
+      "real phone GPU",
+      "public sharing review"
+    ]
   },
   "history": [
     {
@@ -106,6 +130,19 @@
       "stage": "layout",
       "event": "requested",
       "quote": "ガーネットサンドのシンプルな水槽 両脇に流木2つの凹型構図 / 150cm水槽に1匹 / 簡単な3Dサンプルで"
+    },
+    {
+      "at": "2026-12-10",
+      "stage": "layout",
+      "event": "approved",
+      "quote": "ok",
+      "version": 1
+    },
+    {
+      "at": "2026-12-10",
+      "stage": "aquarium",
+      "event": "built",
+      "note": "v1 built from layout v1 with user textures"
     }
   ]
 }

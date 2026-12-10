@@ -237,11 +237,12 @@
   // Geometry: head -X, back +Y, body length 1 (x -0.5 snout .. 0.5 tail). aW: 0 at the fin root .. 1 at its edge;
   // aPart: 0 body, 1 dorsal, 2 anal, 3 caudal, 4 pectoral, 5 pelvic, 6 barbel, 7 mouth cavity.
   // aJaw: 0 head, 1 lower jaw (cut free along the gape by tools/mouth_cut.py), 0.5 the cavity's inner line.
+  // aFin (dorsal/anal/caudal): x = 0 at the fin base .. 1 at its margin, y = distance from the base (tools/make_fish.py).
   // All motion is per-fish uniforms.
   const fishes = [];
   const FISH_VERT = `
-    attribute float aW; attribute float aPart; attribute float aJaw; varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;
-    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT;
+    attribute float aW; attribute float aPart; attribute float aJaw; attribute vec2 aFin; varying float vFinA; varying float vSlit; varying float vDisp; varying float vPart; varying float vW;
+    uniform float uPhase; uniform float uAmp; uniform float uTurn; uniform float uFlap; uniform float uFlapLag; uniform float uPelv; uniform float uMouth; uniform float uGill; uniform float uFinT; uniform float uFinPh; uniform float uFinA;
     uniform vec3 uPecL; uniform vec3 uPecR; uniform vec3 uPelL; uniform vec3 uPelR;
     vec3 hingeX(vec3 p, vec3 r, float ang){       // rotate about a line along x through r (fin root)
       vec2 q = p.yz - r.yz; float c = cos(ang), s = sin(ang);
@@ -258,8 +259,6 @@
     } else if (aPart > 4.5 && aPart < 5.5) {   // pelvic: small spread and fold
       vec3 r = side > 0. ? uPelL : uPelR;
       transformed = hingeX(transformed, r, -side * uPelv * aW);
-    } else if (aPart > 0.5 && aPart < 2.5) {   // dorsal / anal: long fins, a travelling ripple toward the rear
-      transformed.z += aW * 0.009 * sin(uFinT * 1.3 - transformed.x * 9. + aPart * 1.7);
     } else if (aPart > 5.5 && aPart < 6.5) {   // barbels: drift
       transformed.z += aW * 0.006 * sin(uFinT * 1.1 + side);
       transformed.y += aW * 0.004 * sin(uFinT * 0.8 + 1.);
@@ -286,7 +285,24 @@
     float aT = abs(uTurn);
     float bend = uAmp * pow(smoothstep(0.2 - 0.17 * min(aT, 1.), 1., s), 1.4);
     transformed.z += bend * sin(uPhase - s * 5.2) + uTurn * 0.24 * (s - 0.42) * (s - 0.42);
-    if (aPart > 2.5 && aPart < 3.5) transformed.z += aW * uAmp * 0.5 * sin(uPhase - 6.);
+    // dorsal, anal and caudal: in the arowana the long dorsal and anal fins sit far back and run almost into the small
+    // rounded caudal, so the three work as one soft fan behind the body. A ripple runs along the dorsal and anal fins
+    // from front to back (about one wave over their length) and on into the caudal (the wave coordinate is x for all
+    // three, so the fan stays one surface); it grows toward the rear and out along the soft rays (bending them, not
+    // tilting them), the margins trail the body wave, and the free edges flutter a little. Turns make it stronger.
+    if (aPart > 0.5 && aPart < 3.5) {
+      float h = aFin.x, x = transformed.x;
+      float rear = mix(0.3, 1., smoothstep(0.02, 0.36, x));
+      float ray = pow(h, 1.6);
+      float big = uFinA * (1. + 0.45 * min(aT, 1.));
+      float caud = step(2.5, aPart);
+      float amp = mix(0.012 * rear, 0.015, caud) * big;
+      float wave = amp * ray * sin(uFinPh - 17. * x);
+      float lag = (0.9 + 0.3 * caud) * h, bendT = bend * min(1., 0.024 / uAmp);   // trailing capped in hard turns
+      float trail = bendT * ray * (sin(uPhase - s * 5.2 - lag) - sin(uPhase - s * 5.2));
+      float edge = 0.0022 * uFinA * smoothstep(0.55, 1., h) * sin(uFinT * 7.3 - x * 46. + aPart * 2.1);
+      transformed.z += wave + trail + edge;
+    }
     if (aPart > 0.5 && aPart < 5.5) vFinA = mix(1., 0.5, smoothstep(0.15, 1., aW));`;
   function fishMaterial(map, u, fin) {
     const m = new THREE.MeshPhongMaterial({ map, specular: 0x8c949a, shininess: 38, side: THREE.DoubleSide, transparent: fin, depthWrite: !fin });
@@ -314,6 +330,7 @@
     map.flipY = false; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;   // glTF UVs
     const pos = new THREE.Float32BufferAttribute(data.p, 3), nor = new THREE.Float32BufferAttribute(data.n, 3), uvA = new THREE.Float32BufferAttribute(data.uv, 2);
     const wA = new THREE.Float32BufferAttribute(data.w, 1), pA = new THREE.Float32BufferAttribute(data.part, 1), jA = new THREE.Float32BufferAttribute(data.jaw, 1);
+    const fA = new THREE.Float32BufferAttribute(data.fin, 2);
     // split triangles: fin sheets (translucent toward their edges) and the opaque body
     const bodyIdx = [], finIdx = [];
     for (let k = 0; k < data.i.length; k += 3) {
@@ -321,11 +338,11 @@
       const isFin = [a, b, c].some(v => data.part[v] >= 1 && data.part[v] <= 5 && data.w[v] > 0.35);
       (isFin ? finIdx : bodyIdx).push(a, b, c);
     }
-    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setAttribute('aJaw', jA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
+    const geo = idx => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uvA); g.setAttribute('aW', wA); g.setAttribute('aPart', pA); g.setAttribute('aJaw', jA); g.setAttribute('aFin', fA); g.setIndex(idx); g.computeBoundingSphere(); return g; };
     const v3 = a => new THREE.Vector3(...a);
     const h = data.hinge;
     const u = {
-      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uMouth: { value: 0 }, uGill: { value: 0 }, uFinT: { value: 0 },
+      uPhase: { value: i * 2.1 }, uAmp: { value: 0.02 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uFlapLag: { value: 0 }, uPelv: { value: 0 }, uMouth: { value: 0 }, uGill: { value: 0 }, uFinT: { value: 0 }, uFinPh: { value: i * 2.1 }, uFinA: { value: 1 },
       uPecL: { value: v3(h.pectoralL.root) }, uPecR: { value: v3(h.pectoralR.root) }, uPelL: { value: v3(h.pelvicL.root) }, uPelR: { value: v3(h.pelvicR.root) },
     };
     const model = new THREE.Group();
@@ -367,6 +384,9 @@
     F.kick = (F.kick ?? 0) * 0.92 + dTurn * 0.08;
     F.u.uTurn.value = F.held ? 0 : Math.max(-1.1, Math.min(1.1, F.turn * 1.8 + F.kick * 3));
     F.u.uFinT.value += dt * (F.held ? 0.7 : 1);
+    // fan ripple: keeps time with the body wave while swimming; when held it goes on, slower and a little smaller
+    F.u.uFinPh.value += dt * (F.held ? 2.6 : 3.2 + 40 * speed + 3 * Math.abs(F.turn));
+    F.u.uFinA.value += ((F.held ? 0.8 : 1) - F.u.uFinA.value) * Math.min(1, dt * 2);
     F.phase += dt * (F.held ? 0.9 : 1.5);
     const whim = 0.5 + 0.5 * Math.sin(T * 0.23 + F.id.length);     // slow change in how wide the pectorals open
     F.u.uFlap.value = -0.12 + 0.28 * (0.5 + 0.5 * Math.sin(F.phase)) * (0.6 + 0.4 * whim);

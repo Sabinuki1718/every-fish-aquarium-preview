@@ -11,19 +11,20 @@
   },
   "rig_in_glb": "none (no bones, morphs or clips)",
   "fins": {
-    "method": "per-vertex weights from geometry (tools/fin_regions.py): w 0 at root .. 1 at edge, part 1 dorsal 2 anal 3 caudal 4 pectoral 5 pelvic 6 barbel",
+    "method": "per-vertex weights from geometry (tools/fin_regions.py): w 0 at root .. 1 at edge, part 1 dorsal 2 anal 3 caudal 4 pectoral 5 pelvic 6 barbel; dorsal/anal/caudal also carry fin = (h, d): h 0 at the fin base .. 1 at its margin, d distance from the base (tools/make_fish.py fin_heights)",
     "pectoral": "hinge about a line along x through the measured root; down/back rowing with tip lag; per-fish phase and a slow 'whim' in opening",
     "pelvic": "small spread/fold about its root line",
-    "dorsal_anal": "travelling lateral ripple toward the rear, root fixed (w=0)",
-    "caudal": "follows the body wave + small extra flex",
+    "dorsal_anal": "one soft fan with the caudal: a ripple runs front to back (about one wave over the fin, wave coordinate x shared with the caudal), growing toward the rear and out along the rays (h^1.6, so rays bend), margins trailing the body wave (lag 0.9*h), small edge flutter; stronger in turns, slower when held",
+    "caudal": "follows the body wave; the same fan ripple continues into it, its margin trails the peduncle (lag 1.2*h, capped in hard turns)",
     "translucency": "fin triangles drawn as a separate transparent mesh; alpha 1 at the root -> 0.5 at the edge (texture rays kept)"
   },
-  "mouth_gill": "mouth: the mesh is cut along the gape measured on the model (tools/mouth_cut.py: lips at y 0.047 down-back to the jaw joint (-0.368, -0.040)); the lower jaw with the barbels swings down about the joint and opens onto a mouth cavity (pale pink at the lips, dark toward the throat). Gill covers flare at their rear edge. Mouth and gills alternate on a breathing cycle.",
+  "mouth_gill": "mouth: the mesh is cut along the gape measured on the model (tools/mouth_cut.py, one unbroken cut: barbel-root ring and split rule decided per welded position, so texture-seam twins cut alike: lips at y 0.047 down-back to the jaw joint (-0.368, -0.040)); the lower jaw with the barbels swings down about the joint and opens onto a mouth cavity (pale pink at the lips, dark toward the throat). Gill covers flare at their rear edge. Mouth and gills alternate on a breathing cycle.",
   "eyes": "not animated (realistic gaze motion only when realistic style is explicitly requested)",
   "where": "all motion is runtime-only in the aquarium shader (per-fish uniforms); the GLB itself stays static (user-provided original kept unchanged)",
   "verified": [
     "normal/light modes render without console errors (headless Chromium, SwiftShader)",
     "close-up watch view",
-    "two swim loops, every fish vertex with the shader bend: no wood/fern vertex within 3 cm, 1.4 cm from the front/back glass, 3.4 cm below the surface"
+    "two swim loops, every fish vertex with the shader bend and the fin motion: no wood/fern vertex within 3 cm, 1.4 cm from the front/back glass, 3.4 cm below the surface",
+    "mouth open, seen from above and the front: no skin showing through the cavity walls"
   ]
 }

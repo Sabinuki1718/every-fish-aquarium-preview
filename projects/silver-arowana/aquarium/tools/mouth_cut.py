@@ -32,10 +32,13 @@ def cut_mouth(P, N, UV, I, w, part):
     jaw = np.where(part == 6, 1.0, np.where(body & (P[:, 0] < XJ) & (f > 0), 1.0, 0.0))
     # the skin ring round each barbel root (and any stray vertex in a barbel triangle) goes with the jaw;
     # for the split, count it as just below the gape so the cut passes right above it
+    # (the mesh repeats vertices along texture seams: decide per position, so both copies go the same way)
+    _, gid = np.unique(np.round(P / 1e-5).astype(np.int64), axis=0, return_inverse=True); gid = gid.ravel()
     ring = np.zeros(len(P), bool)
     for tri in I:
         if (part[tri] == 6).any(): ring[tri] = True
-    ring &= body & (jaw == 0)
+    ring_g = np.zeros(gid.max() + 1, bool); ring_g[gid[ring]] = True
+    ring = ring_g[gid] & body & (jaw == 0)
     jaw[ring] = 1.0; f[ring] = 1e-4
     newP, newN, newUV, newW, newPart, newJaw = [], [], [], [], [], []
     n0 = len(P)
@@ -57,7 +60,8 @@ def cut_mouth(P, N, UV, I, w, part):
     tris, segs = [], []
     for tri in I:
         J = jaw[tri]
-        if J.min() == J.max() or not np.all(body[tri]) or np.any(P[tri, 0] >= XJ):
+        # split only where the sides really follow the gape (behind the joint the jaw flag ends at x = XJ instead)
+        if J.min() == J.max() or not np.all(body[tri]) or np.any((J > 0) != (f[tri] > 0)):
             tris.append(tri); continue
         # the lone vertex (on its own side of the gape) first, keeping the winding
         for r in range(3):

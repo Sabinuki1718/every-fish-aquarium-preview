@@ -144,6 +144,32 @@
   // The user's driftwood models (Drive driftwood-l.glb / -r.glb, decoded to {p, n, i}; Y up, about 1 unit, no UVs).
   // Scaled to the layout height with the root on the sand; the bark texture is projected from three directions
   // in the wood's own coordinates (one tile = 16 cm, grain vertical on the sides), so it stays put when moved.
+  // Java fern (Microsorum) portions cut from the user's model (tools/make_ferns.py) and tied onto the wood: the rhizome
+  // sits on the wood surface a little into the bark, the clump leans with the surface but mostly grows upward, and the
+  // fan of leaves opens away from the wood. Leaves sway slowly, more toward their tips.
+  let fernData, fernMat;
+  const fernGeos = [];
+  function makeFern(e) {
+    const pc = fernData.pieces[e.piece];
+    const g = fernGeos[e.piece] ??= (() => {
+      const b = new THREE.BufferGeometry();
+      b.setAttribute('position', new THREE.Float32BufferAttribute(pc.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(pc.n, 3));
+      b.setAttribute('uv', new THREE.Float32BufferAttribute(pc.uv, 2)); b.setIndex(pc.i); b.computeBoundingSphere(); return b;
+    })();
+    const mesh = new THREE.Mesh(g, fernMat); mesh.castShadow = STD; mesh.userData.fern = true;
+    const n = new THREE.Vector3(...e.normal), up = new THREE.Vector3(0, 1, 0).lerp(n, 0.35).normalize();
+    const holder = new THREE.Group();
+    holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+    const spin = new THREE.Group();
+    // turn the piece so its leaves fan out along the surface normal's horizontal direction (or the stored yaw if flat)
+    const h = Math.hypot(n.x, n.z), outA = Math.atan2(pc.out[1], pc.out[0]);
+    spin.rotation.y = h > 0.3 ? outA - Math.atan2(n.z, n.x) : THREE.MathUtils.degToRad(e.yaw_deg);
+    spin.add(mesh); holder.add(spin);
+    holder.position.set(...e.at).addScaledVector(n, -0.006);
+    holder.scale.setScalar(e.height_cm * cm / pc.h);
+    return holder;
+  }
+
   async function makeWood(o) {
     const res = await fetch(A.models[o.model].geometry);
     if (!res.ok) throw new Error('流木のモデルを読み込めませんでした: ' + A.models[o.model].geometry);
@@ -157,6 +183,7 @@
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, woodMats.dark); m.castShadow = STD; m.receiveShadow = STD;
     const root = new THREE.Group(); root.add(m); root.userData.id = o.id; scene.add(root);
+    for (const e of o.epiphytes || []) root.add(makeFern(e));
     // footprint samples (x, z) for keeping the whole piece inside the glass at any rotation
     const p = g.attributes.position, foot = [];
     for (let k = 0; k < p.count; k += 7) foot.push([p.getX(k), p.getZ(k)]);
@@ -603,6 +630,21 @@
         return m;
       };
       woodMats = { dark: woodMat(darkT), weathered: woodMat(greyT) };
+      const fernRes = await fetch(A.models.microsorum.geometry);
+      if (!fernRes.ok) throw new Error('水草のモデルを読み込めませんでした');
+      fernData = await fernRes.json();
+      const fernT = await tex(A.models.microsorum.texture); fernT.flipY = false; fernT.wrapS = fernT.wrapT = THREE.ClampToEdgeWrapping;
+      fernMat = new THREE.MeshStandardMaterial({ map: fernT, roughness: 0.75, side: THREE.DoubleSide });
+      fernMat.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, uniformsCommon);
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec4 wp0 = modelMatrix * vec4(0., 0., 0., 1.);
+          float k = smoothstep(0.08, 0.75, position.y); k *= k;
+          float ph = wp0.x * 41. + wp0.z * 23.;
+          transformed.x += k * 0.035 * sin(uTime * 0.8 + ph + position.y * 2.5);
+          transformed.z += k * 0.025 * sin(uTime * 0.63 + ph * 1.3 + position.x * 3.);`);
+      };
+      fernMat.customProgramCacheKey = () => 'fern-sway';
       await buildTank();
       for (const o of woods) await makeWood(o);
       const sel = $('obj-select');

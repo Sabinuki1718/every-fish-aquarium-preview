@@ -1,0 +1,83 @@
+"""Cut the user's Microsorum (Java fern) model into portions and choose where to tie them onto the driftwood.
+
+- props/microsorum/fern-plant.glb (Tripo, Drive 'fern plant 3d model.glb') is kept as is.
+- Portions: the clump is cut into 4 fan-shaped sectors around its rhizome (by triangle centroid angle). Each portion is
+  re-based so its piece of rhizome sits at the origin (y up), with 'out' = the direction its leaves fan toward.
+- Attachments: on each driftwood piece (same scaling as the aquarium: centred, root on y=0, height_cm) pick upward- and
+  front-facing surface points 8-30 cm high, spread apart, and store them in the layout (wood-local coordinates).
+Writes aquarium/models/microsorum.json + microsorum-1024.jpg and layout/v3/layout.json (from v2 + ferns).
+"""
+import io, json, struct, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+from fish_analyze import load
+
+GLB = ROOT / 'props/microsorum/fern-plant.glb'
+
+def atlas(glb):
+    raw = Path(glb).read_bytes(); jl = struct.unpack_from('<I', raw, 12)[0]; doc = json.loads(raw[20:20 + jl])
+    binary = raw[28 + jl:]; v = doc['bufferViews'][doc['images'][0]['bufferView']]
+    return Image.open(io.BytesIO(binary[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])).convert('RGB')
+
+def pieces(n_sectors=4, rot0=0.4):
+    P, N, UV, I = load(GLB); I = I.reshape(-1, 3)
+    rh = P[P[:, 1] < 0.2]; c = np.array([rh[:, 0].mean(), 0, rh[:, 2].mean()])
+    C = P[I].mean(1)
+    ang = (np.arctan2(C[:, 2] - c[2], C[:, 0] - c[0]) - rot0) % (2 * np.pi)
+    sec = (ang / (2 * np.pi / n_sectors)).astype(int)
+    out = []
+    for s in range(n_sectors):
+        tri = I[sec == s]; used = np.unique(tri); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
+        p = P[used].copy(); low = p[:, 1] < 0.2
+        base = np.array([p[low, 0].mean(), p[low, 1].min() + 0.06, p[low, 2].mean()])
+        p -= base
+        leaf = p[p[:, 1] > 0.25]; d = leaf[:, [0, 2]].mean(0); d /= np.linalg.norm(d) + 1e-9
+        out.append({'p': p.round(5).ravel().tolist(), 'n': N[used].round(3).ravel().tolist(), 'uv': UV[used].astype(float).round(5).ravel().tolist(),
+                    'i': remap[tri].ravel().tolist(), 'h': round(float(p[:, 1].max()), 4), 'out': d.round(3).tolist()})
+    return out
+
+def wood_points(js, height_cm, rot_deg, seed):
+    d = json.loads(Path(js).read_text()); P = np.array(d['p']).reshape(-1, 3); N = np.array(d['n']).reshape(-1, 3)
+    lo, hi = P.min(0), P.max(0); s = height_cm / 100 / (hi[1] - lo[1])
+    P = (P - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) * s
+    a = np.radians(rot_deg); wz = -np.sin(a) * N[:, 0] + np.cos(a) * N[:, 2]       # world z of the normal (front = +z)
+    ok = (P[:, 1] > 0.08) & (P[:, 1] < 0.30) & (N[:, 1] > 0.35) & (wz > -0.1)
+    idx = np.where(ok)[0]; rng = np.random.default_rng(seed); rng.shuffle(idx)
+    # prefer points with more wood around them (crotches, thick parts): count neighbours within 3 cm
+    dens = np.array([(np.linalg.norm(P - P[k], axis=1) < 0.03).sum() for k in idx])
+    idx = idx[np.argsort(-dens, kind='stable')]
+    chosen = []
+    for k in idx:
+        if all(np.linalg.norm(P[k] - P[j]) > 0.11 for j in chosen):
+            chosen.append(k)
+        if len(chosen) == 3: break
+    return [(P[k], N[k] / np.linalg.norm(N[k])) for k in chosen]
+
+def main():
+    out = ROOT / 'aquarium/models'
+    ps = pieces()
+    (out / 'microsorum.json').write_text(json.dumps({'source': 'props/microsorum/fern-plant.glb (Tripo, user-provided)', 'pieces': ps}, separators=(',', ':')))
+    atlas(GLB).resize((1024, 1024), Image.LANCZOS).save(out / 'microsorum-1024.jpg', quality=84)
+    L = json.load(open(ROOT / 'layout/v2/layout.json', encoding='utf8'))
+    L['version'] = 3
+    L['based_on'] = 'layout v2 + Java fern portions tied to the driftwood (user: "ついでに見つかったミクロソリウムは適当な切り分けて、流木に活着させてください")'
+    rng = np.random.default_rng(7)
+    for o, seed in zip(L['objects'], (3, 5)):
+        pts = wood_points(out / f"{Path(o['model']).stem}.json", o['height_cm'], o['rot_y_deg'], seed)
+        o['epiphytes'] = []
+        for k, (p, n) in enumerate(pts):
+            o['epiphytes'].append({'plant': 'microsorum', 'piece': int((k + seed) % len(ps)), 'at': p.round(4).tolist(), 'normal': n.round(3).tolist(),
+                                   'yaw_deg': int(rng.integers(0, 360)), 'height_cm': round(float(rng.uniform(13, 18)), 1)})
+    L['plants'] = {'microsorum': {'name_ja': 'ミクロソリウム（ウィンデロフ型）', 'scientific_name': 'Microsorum pteropus',
+                                  'model': 'props/microsorum/fern-plant.glb', 'how': 'rhizome tied onto the wood, roots on the surface; leaves sway slowly'}}
+    (ROOT / 'layout/v3').mkdir(parents=True, exist_ok=True)
+    (ROOT / 'layout/v3/layout.json').write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding='utf8')
+    for o in L['objects']:
+        print(o['id'], [(e['piece'], e['at'], e['normal']) for e in o['epiphytes']])
+    print('pieces', [(len(p['i']) // 3, p['h'], p['out']) for p in ps])
+
+if __name__ == '__main__':
+    main()

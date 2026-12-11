@@ -6,7 +6,8 @@ Per vertex: w (0 at the fin root/body .. 1 at the fin edge) and part (0 body, 1 
 fin = (h, d) for the dorsal/anal/caudal fins (h 0 at the fin base .. 1 at its margin, d = distance from the base)
 and eye (+w left / -w right eyeball cap, turned about the fitted eyeball centre for the gaze).
 Pectoral/pelvic hinge lines are measured from the vertices at the fin roots. The mouth is cut open along the gape
-(tools/mouth_cut.py) so the lower jaw can drop and show a mouth cavity.
+(tools/mouth_cut.py) so the lower jaw can drop and show a mouth cavity. The scales of the flank in the atlas are
+redrawn from the approved side view (tools/flank_scales.py), where Tripo's texture had them disordered.
 usage: python make_fish.py   (writes ../models/)
 """
 import io, json, sys
@@ -18,6 +19,7 @@ sys.path.insert(0, str(HERE))
 from fish_analyze import load, reaxis, thickness
 from fin_regions import classify
 from mouth_cut import cut_mouth
+from flank_scales import correct as flank_scales
 import struct
 
 GLB = ROOT / 'species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb'
@@ -86,6 +88,7 @@ def main():
             c = P[m & (out_d <= np.percentile(q, 12))].mean(0)
             tip = P[m & (out_d >= np.percentile(q, 92))].mean(0)
             hinge[f'{name}{side}'] = {'root': c.round(4).tolist(), 'tip': tip.round(4).tolist()}
+    flank = {}; a = flank_scales(atlas(GLB), P, N, UV, I, part, flank)   # on the GLB's own mesh, before the mouth cut
     P, N, UV, I, w, part, jaw, cut = cut_mouth(P, N, UV, I, w, part)
     fin = fin_heights(P, part)
     eye, eyes = eye_weights(P, UV, part, atlas(GLB))
@@ -95,10 +98,9 @@ def main():
            'mouth': {'joint': [-0.368, -0.040], 'gape': 'tools/mouth_cut.py', **cut},
            'source': 'species/osteoglossum-bicirrhosum/model/original/silver-arowana.glb (Tripo, user-provided)'}
     (out / 'arowana.json').write_text(json.dumps(geo, separators=(',', ':')))
-    a = atlas(GLB)
     for s in (2048, 1024):
         a.resize((s, s), Image.LANCZOS).save(out / f'arowana-{s}.jpg', quality=86 if s == 2048 else 82)
-    print(json.dumps(hinge), 'atlas', a.size, 'parts', np.bincount(part).tolist(), 'mouth', cut, 'eyes', eyes, 'eye verts', int((eye != 0).sum()))
+    print(json.dumps(hinge), 'atlas', a.size, 'parts', np.bincount(part).tolist(), 'mouth', cut, 'eyes', eyes, 'eye verts', int((eye != 0).sum()), 'flank', flank)
 
 if __name__ == '__main__':
     main()

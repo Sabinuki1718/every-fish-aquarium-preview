@@ -7,34 +7,187 @@
     "checked_at": "2026-12-13",
     "notes": "Python 3 / NumPy 2.5.3 / Pillow 13.0.0。魚モデルはユーザー提供のGLB（Googleドライブ「ヤッコ/GLB（口の開閉修正版）」）"
   },
-  "style": {"mode": "realistic", "reason": "提供モデルに合わせる"},
-  "review_policy": {"mode": "main_only", "chosen_at": "2026-12-13", "reason": "魚モデルは提供済みで新規の魚制作がないため。希望がなければ主担当のみ（既定）"},
+  "style": {
+    "mode": "realistic",
+    "reason": "提供モデルに合わせる"
+  },
+  "review_policy": {
+    "mode": "main_only",
+    "chosen_at": "2026-12-13",
+    "reason": "魚モデルは提供済みで新規の魚制作がないため。希望がなければ主担当のみ（既定）"
+  },
   "brief": {
     "request_quote": "ドライブの中にあるヤッコのglbを参照して、大型海水水槽を作成してください",
     "fish_quote": "7種すべて各1匹",
     "background_quote": "岩組み中心のシンプルな水景",
     "tank_quote": "那覇空港の到着ロビーにあるものと同等をイメージ",
-    "tank": {"w": 4.0, "d": 1.2, "h": 2.0, "note": "正確な寸法は未確認。仮定"},
+    "tank": {
+      "w": 4.0,
+      "d": 1.2,
+      "h": 2.0,
+      "note": "正確な寸法は未確認。仮定"
+    },
     "model_transfer_quote": "今あまり手が離せないのですがそちらでできる方法で",
     "source_models": {
       "drive_folder_id": "1qbrbuQ0FkBvb6J7ATDsWAhFLOham4zan",
-      "status": "not_received",
-      "note": "各約12MBでドライブ接続の10MB上限を超える。環境に drive.google.com / drive.usercontent.google.com を追加済み。リンク共有の設定は自動モードで止められ、ユーザーの許可待ち"
-    }
+      "status": "received",
+      "note": "ユーザーが一時的にリンク共有（「一時的にアクセス可にしました」）してダウンロード。取得後は非共有に戻してもらう（「取り込めたあとは、非共有に戻しておいてください」。こちらの接続では共有設定を変更できない）",
+      "local": "source-models/（リポジトリには入れない）",
+      "hashes": "source-models/SHA256SUMS",
+      "structure": "全7種共通：Skin.L/R・Eye・各鰭メッシュ、29関節のスキン、Swim/Breatheアニメーション、全長0.1単位、頭が−x"
+    },
+    "layout_change_quote": "右奥に岩を寄せた三角構図にしてください"
   },
   "species": [
-    {"id": "pomacanthus-imperator", "name_ja": "タテジマキンチャクダイ", "scientific_name": "Pomacanthus imperator", "variant": "成魚", "display_tl_cm": 35, "model": {"drive_name": "タテジマキンチャクダイ.glb", "drive_id": "1wWT0TorSJ846Aq5ypQtyqV5PI7KYN171", "size_bytes": 11678076, "status": "not_received"}},
-    {"id": "pomacanthus-xanthometopon", "name_ja": "アデヤッコ", "scientific_name": "Pomacanthus xanthometopon", "variant": "成魚", "display_tl_cm": 34, "model": {"drive_name": "アデヤッコ.glb", "drive_id": "1QUxWYHCI1EsfFJ-woOZQH0phDYPVDz8_", "size_bytes": 12074328, "status": "not_received"}},
-    {"id": "pomacanthus-navarchus", "name_ja": "イナズマヤッコ", "scientific_name": "Pomacanthus navarchus", "variant": "成魚", "display_tl_cm": 24, "model": {"drive_name": "イナズマヤッコ.glb", "drive_id": "1nsmfYZ0Fb2tK7M00CyEgBv62At9FEivQ", "size_bytes": 12339944, "status": "not_received"}},
-    {"id": "pygoplites-diacanthus", "name_ja": "ニシキヤッコ", "scientific_name": "Pygoplites diacanthus", "variant": "成魚", "display_tl_cm": 22, "model": {"drive_name": "ニシキヤッコ.glb", "drive_id": "1glHbZq8OleQwW0eU0jb2NgbEriJJIwib", "size_bytes": 12104464, "status": "not_received"}},
-    {"id": "holacanthus-ciliaris", "name_ja": "クイーンエンゼル", "scientific_name": "Holacanthus ciliaris", "variant": "成魚", "display_tl_cm": 38, "model": {"drive_name": "クイーンエンゼル.glb", "drive_id": "1ocd4Q9UL8NmAAF_P3LhkvA9JChocvzra", "size_bytes": 12405692, "status": "not_received"}},
-    {"id": "holacanthus-passer", "name_ja": "キングエンゼル", "scientific_name": "Holacanthus passer", "variant": "成魚", "display_tl_cm": 30, "model": {"drive_name": "キングエンゼル.glb", "drive_id": "1C_4c-Us0SIw8jZqMQR3W_BiHVv1FQqEw", "size_bytes": 12070112, "status": "not_received"}},
-    {"id": "apolemichthys-arcuatus", "name_ja": "ブラックバンデッドエンゼル", "scientific_name": "Apolemichthys arcuatus", "variant": "成魚", "display_tl_cm": 17, "name_note": "国内ショップの表記で学名を確認（ハワイ固有、英名 Bandit angelfish）", "model": {"drive_name": "ブラックバンデッドエンゼル.glb", "drive_id": "1Jc3k12E9bwSfRITXjhAZetDQ5GlX2_G3", "size_bytes": 11342208, "status": "not_received"}}
+    {
+      "id": "pomacanthus-imperator",
+      "name_ja": "タテジマキンチャクダイ",
+      "scientific_name": "Pomacanthus imperator",
+      "variant": "成魚",
+      "display_tl_cm": 35,
+      "model": {
+        "drive_name": "タテジマキンチャクダイ.glb",
+        "drive_id": "1wWT0TorSJ846Aq5ypQtyqV5PI7KYN171",
+        "size_bytes": 11678076,
+        "status": "received",
+        "local": "source-models/pomacanthus-imperator.glb"
+      }
+    },
+    {
+      "id": "pomacanthus-xanthometopon",
+      "name_ja": "アデヤッコ",
+      "scientific_name": "Pomacanthus xanthometopon",
+      "variant": "成魚",
+      "display_tl_cm": 34,
+      "model": {
+        "drive_name": "アデヤッコ.glb",
+        "drive_id": "1QUxWYHCI1EsfFJ-woOZQH0phDYPVDz8_",
+        "size_bytes": 12074328,
+        "status": "received",
+        "local": "source-models/pomacanthus-xanthometopon.glb",
+        "appearance_check": "ファイル名アデヤッコだが、見た目は橙の体に青い帯でイナズマヤッコに一致。ユーザー確認待ち"
+      }
+    },
+    {
+      "id": "pomacanthus-navarchus",
+      "name_ja": "イナズマヤッコ",
+      "scientific_name": "Pomacanthus navarchus",
+      "variant": "成魚",
+      "display_tl_cm": 24,
+      "model": {
+        "drive_name": "イナズマヤッコ.glb",
+        "drive_id": "1nsmfYZ0Fb2tK7M00CyEgBv62At9FEivQ",
+        "size_bytes": 12339944,
+        "status": "received",
+        "local": "source-models/pomacanthus-navarchus.glb",
+        "appearance_check": "ファイル名イナズマヤッコだが、見た目は青い顔・黄色い眼帯・背鰭の黒斑でアデヤッコに一致。ユーザー確認待ち"
+      }
+    },
+    {
+      "id": "pygoplites-diacanthus",
+      "name_ja": "ニシキヤッコ",
+      "scientific_name": "Pygoplites diacanthus",
+      "variant": "成魚",
+      "display_tl_cm": 22,
+      "model": {
+        "drive_name": "ニシキヤッコ.glb",
+        "drive_id": "1glHbZq8OleQwW0eU0jb2NgbEriJJIwib",
+        "size_bytes": 12104464,
+        "status": "received",
+        "local": "source-models/pygoplites-diacanthus.glb"
+      }
+    },
+    {
+      "id": "holacanthus-ciliaris",
+      "name_ja": "クイーンエンゼル",
+      "scientific_name": "Holacanthus ciliaris",
+      "variant": "成魚",
+      "display_tl_cm": 38,
+      "model": {
+        "drive_name": "クイーンエンゼル.glb",
+        "drive_id": "1ocd4Q9UL8NmAAF_P3LhkvA9JChocvzra",
+        "size_bytes": 12405692,
+        "status": "received",
+        "local": "source-models/holacanthus-ciliaris.glb"
+      }
+    },
+    {
+      "id": "holacanthus-passer",
+      "name_ja": "キングエンゼル",
+      "scientific_name": "Holacanthus passer",
+      "variant": "成魚",
+      "display_tl_cm": 30,
+      "model": {
+        "drive_name": "キングエンゼル.glb",
+        "drive_id": "1C_4c-Us0SIw8jZqMQR3W_BiHVv1FQqEw",
+        "size_bytes": 12070112,
+        "status": "received",
+        "local": "source-models/holacanthus-passer.glb"
+      }
+    },
+    {
+      "id": "apolemichthys-arcuatus",
+      "name_ja": "ブラックバンデッドエンゼル",
+      "scientific_name": "Apolemichthys arcuatus",
+      "variant": "成魚",
+      "display_tl_cm": 17,
+      "name_note": "国内ショップの表記で学名を確認（ハワイ固有、英名 Bandit angelfish）",
+      "model": {
+        "drive_name": "ブラックバンデッドエンゼル.glb",
+        "drive_id": "1Jc3k12E9bwSfRITXjhAZetDQ5GlX2_G3",
+        "size_bytes": 11342208,
+        "status": "received",
+        "local": "source-models/apolemichthys-arcuatus.glb"
+      }
+    }
   ],
-  "layout": {"status": "waiting_approval", "version": 1, "files": ["layout/v1/layout-v1.png", "layout/v1/layout.json", "layout/v1/layout-plan.md", "layout/v1/scene.html"]},
-  "aquarium": {"status": "not_started"},
+  "layout": {
+    "status": "waiting_approval",
+    "version": 2,
+    "files": [
+      "layout/v2/layout-v2.png",
+      "layout/v2/layout.json",
+      "layout/v2/layout-plan.md",
+      "layout/v2/scene.html"
+    ],
+    "previous": [
+      "layout/v1/"
+    ]
+  },
+  "aquarium": {
+    "status": "not_started"
+  },
   "history": [
-    {"at": "2026-12-13", "stage": "models", "event": "blocked", "note": "GLBが10MB超でドライブ接続から取得不可。ネットワーク許可は追加済み、リンク共有はユーザーの許可待ち"},
-    {"at": "2026-12-13", "stage": "layout", "event": "proposed", "version": 1}
+    {
+      "at": "2026-12-13",
+      "stage": "models",
+      "event": "blocked",
+      "note": "GLBが10MB超でドライブ接続から取得不可。ネットワーク許可は追加済み、リンク共有はユーザーの許可待ち"
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 1
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "layout",
+      "event": "changes_requested",
+      "version": 1,
+      "quote": "レイアウトは、右奥に岩を寄せた三角構図にしてください"
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "models",
+      "event": "received",
+      "note": "7種のGLBを取得（SHA256SUMS）。アデヤッコとイナズマヤッコの見た目が名前と逆の疑い"
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "layout",
+      "event": "proposed",
+      "version": 2
+    }
   ]
 }

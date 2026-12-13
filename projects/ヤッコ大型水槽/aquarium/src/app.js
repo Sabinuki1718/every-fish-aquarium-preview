@@ -266,11 +266,11 @@
   }
 
   // ---------- layout state (approved positions, per-stone colour, saved in this browser) ----------
-  const SAVE_KEY = 'yakko-reef:layout:v2';
+  const SAVE_KEY = 'yakko-reef:layout:v3';
   let state;
   function initState() {
     const objs = L.stones.map(o => ({ id: o.id, kind: 'stone', position: [o.x, o.y, o.z], rotation: [0, stones.get(o.id).shape.ry, 0], colorId: o.color }));
-    state = LIB.createAquariumState(objs, { palette: Object.keys(L.palette), revision: 'yakko-v2' });
+    state = LIB.createAquariumState(objs, { palette: Object.keys(L.palette), revision: 'yakko-v3' });
     const raw = store.get(SAVE_KEY);
     if (raw) { try { if (state.load(JSON.parse(raw))) return true; } catch { /* ignore broken data */ } }
     return false;
@@ -332,6 +332,9 @@
     };
     F.layoutChanged = () => { F.target = null; if (cfg.behavior.mode === 'home') findHome(F); };
     if (cfg.behavior.mode === 'home') findHome(F);
+    // start in the hiding place, or somewhere free if the start point is now inside a (moved or enlarged) stone
+    if (F.home) { F.pos.copy(F.home); F.yaw = F.homeYaw; F.state = 'home'; F.t = 4 + rnd() * 6; }
+    else if (!fits(F, F.pos, F.yaw, 0, 0)) { const q = pickTarget(F); if (q) F.pos.copy(q); }
     fishes.push(F); place(F);
     return F;
   }
@@ -637,7 +640,7 @@
     $(inp).addEventListener('input', e => { if (!selected) return; setTransform(selected, ...f(objOf(selected), Number(e.target.value))); save(); });
   document.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => { if (!selected) return; state.setStoneColor(selected, b.dataset.color); applyLayout(); updatePanel(); save(); }));
   document.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => { state.setAllStoneColors(b.dataset.all); applyLayout(); updatePanel(); save(); flash('すべての石を「' + L.palette[b.dataset.all] + '」にしました'); }));
-  $('reset').addEventListener('click', () => { state.restoreDefault(); applyLayout(); updatePanel(); save(); flash('承認した配置と色に戻しました'); });
+  $('reset').addEventListener('click', () => { state.restoreDefault(); applyLayout(); updatePanel(); save(); flash('最初の配置と石灰藻に戻しました'); });
   function flash(text) { const n = $('toast'); n.textContent = text; n.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(() => n.hidden = true, 2200); }
 
   function setNdc(ev) { const r = canvas.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }

@@ -166,7 +166,7 @@
   },
   "aquarium": {
     "status": "published_private",
-    "version": 1,
+    "version": 2,
     "artifact": {
       "url": "https://claude.ai/artifact/Db1YxahH2jDrRZcK46MHQZ",
       "read": "owner",
@@ -185,8 +185,8 @@
       "note": "那覇空港到着ロビーの水槽の正確な寸法は未確認のため仮の寸法"
     },
     "model_contract": "提供GLBの Swim/Breathe クリップと鰭マテリアルをそのまま使用（速度で重み付け）。Web用に形状JSON＋JPGへ変換（標準: 皮膚格子1/2・テクスチャ2048、軽量: 1/3・1024）",
-    "layout_adjustment": "洞窟の石3個を約18cm手前へ移し、入口を少し広げた（奥の主岩と重なって中に空間が無かったため。構図は承認版のまま）",
-    "rock_textures": "仮の手続き生成テクスチャ。Meta AI依頼 004〜006 の画像が届いたら差し替える",
+    "layout_adjustment": "洞窟の石3個を約18cm手前へ移し、入口を少し広げた（奥の主岩と重なって中に空間が無かったため。構図は承認版のまま）。v2: 依頼により各石を約1.35倍に拡大（群ごとに間隔を少し広げ、高さを合わせ、ガラス内に収めた）",
+    "rock_textures": "ユーザー提供のMeta AI画像3枚（石灰藻の被覆量 少なめ・ふつう・多め）を中央切り出し・陰影平坦化・継ぎ目処理して使用（make_rock_sources.py、元画像は textures/source/orig-rock-*.jpg）",
     "verified": [
       "PC幅・スマホ幅(iPhone 13相当)でコンソールエラーなし",
       "4分間の模擬で7匹とも岩・ガラス・砂にめり込みなし",
@@ -199,7 +199,13 @@
     "unverified": [
       "実機スマホのGPUでの速度",
       "公開先での外部共有"
-    ]
+    ],
+    "rock_variants": {
+      "sparse": "石灰藻 少なめ",
+      "medium": "石灰藻 ふつう",
+      "dense": "石灰藻 多め",
+      "default": "光の当たる上部は多め、中段はふつう、根元と洞窟は少なめ"
+    }
   },
   "history": [
     {
@@ -253,6 +259,14 @@
       "event": "published",
       "version": 1,
       "note": "Artifact（非公開）に初版を公開"
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "aquarium",
+      "event": "revised",
+      "version": 2,
+      "quote": "色ではなく石灰藻の被覆量で差別化します。また、岩の一つ一つのサイズをより大きくしてください",
+      "note": "岩の3種を石灰藻の被覆量に変更、石を拡大。Artifactを更新"
     }
   ]
 }

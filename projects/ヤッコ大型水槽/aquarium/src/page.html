@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>大型ヤッコ水槽</title>
-<meta name="claude:search" content="幅4メートルの大型海水水槽を3Dで眺めるページ。ライブロックを右奥に寄せた三角構図の水景を、7種のキンチャクダイ類（ヤッコ）がそれぞれ1匹ずつ泳ぐ。魚をタップすると名前と解説を見ながら追いかけて観察でき、岩の位置や色を動かして配置を変えられる。暗い部屋に照明の入った水槽が浮かぶ見た目の、水族館の展示水槽のようなバーチャルアクアリウム。">
+<meta name="claude:search" content="幅4メートルの大型海水水槽を3Dで眺めるページ。ライブロックを右奥に寄せた三角構図の水景を、7種のキンチャクダイ類（ヤッコ）がそれぞれ1匹ずつ泳ぐ。魚をタップすると名前と解説を見ながら追いかけて観察でき、岩の位置や石灰藻の付き具合を変えて配置を変えられる。暗い部屋に照明の入った水槽が浮かぶ見た目の、水族館の展示水槽のようなバーチャルアクアリウム。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
@@ -76,11 +76,11 @@ body[data-mode="edit"] #info{display:none}
         <div class="row"><label for="pos-z">前後（cm）</label><input id="pos-z" type="range" min="-55" max="55" step="1"></div>
         <div class="row"><label for="pos-y">高さ（cm）</label><input id="pos-y" type="range" min="0" max="170" step="1"></div>
         <div class="row"><label for="rot-y">向き（度）</label><input id="rot-y" type="range" min="-180" max="180" step="1"></div>
-        <div class="row"><label>この石の色</label><button type="button" data-color="purple">紫</button><button type="button" data-color="bluegrey">灰青</button><button type="button" data-color="red">赤茶</button></div>
+        <div class="row"><label>この石の石灰藻</label><button type="button" data-color="sparse">少なめ</button><button type="button" data-color="medium">ふつう</button><button type="button" data-color="dense">多め</button></div>
       </div>
-      <div class="row"><label>すべての石</label><button type="button" data-all="purple">紫</button><button type="button" data-all="bluegrey">灰青</button><button type="button" data-all="red">赤茶</button></div>
+      <div class="row"><label>すべての石</label><button type="button" data-all="sparse">少なめ</button><button type="button" data-all="medium">ふつう</button><button type="button" data-all="dense">多め</button></div>
       <div class="row"><button type="button" id="reset">デフォルトに戻す</button></div>
-      <p class="note">配置と色はこのブラウザに保存されます。「デフォルトに戻す」で承認した配置と色に戻ります。</p>
+      <p class="note">配置と石灰藻の付き具合はこのブラウザに保存されます。「デフォルトに戻す」で最初の状態に戻ります。</p>
     </div>
   </div>
   <div class="bar">

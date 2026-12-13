@@ -64,8 +64,12 @@
         "drive_id": "1QUxWYHCI1EsfFJ-woOZQH0phDYPVDz8_",
         "size_bytes": 12074328,
         "status": "received",
-        "local": "source-models/pomacanthus-xanthometopon.glb",
-        "appearance_check": "ファイル名アデヤッコだが、見た目は橙の体に青い帯でイナズマヤッコに一致。ユーザー確認待ち"
+        "local": "source-models/pomacanthus-navarchus.glb",
+        "appearance_check": "ファイル名アデヤッコだが、見た目は橙の体に青い帯でイナズマヤッコに一致。ユーザー確認待ち",
+        "swap_approved": {
+          "at": "2026-12-13",
+          "quote": "入れ替えてOK"
+        }
       }
     },
     {
@@ -79,8 +83,12 @@
         "drive_id": "1nsmfYZ0Fb2tK7M00CyEgBv62At9FEivQ",
         "size_bytes": 12339944,
         "status": "received",
-        "local": "source-models/pomacanthus-navarchus.glb",
-        "appearance_check": "ファイル名イナズマヤッコだが、見た目は青い顔・黄色い眼帯・背鰭の黒斑でアデヤッコに一致。ユーザー確認待ち"
+        "local": "source-models/pomacanthus-xanthometopon.glb",
+        "appearance_check": "ファイル名イナズマヤッコだが、見た目は青い顔・黄色い眼帯・背鰭の黒斑でアデヤッコに一致。ユーザー確認待ち",
+        "swap_approved": {
+          "at": "2026-12-13",
+          "quote": "入れ替えてOK"
+        }
       }
     },
     {
@@ -142,7 +150,7 @@
     }
   ],
   "layout": {
-    "status": "waiting_approval",
+    "status": "approved",
     "version": 2,
     "files": [
       "layout/v2/layout-v2.png",
@@ -152,10 +160,46 @@
     ],
     "previous": [
       "layout/v1/"
-    ]
+    ],
+    "approved_at": "2026-12-13",
+    "approval_quote": "入れ替えてOK、レイアウトもこれで進めてください"
   },
   "aquarium": {
-    "status": "not_started"
+    "status": "published_private",
+    "version": 1,
+    "artifact": {
+      "url": "https://claude.ai/artifact/Db1YxahH2jDrRZcK46MHQZ",
+      "read": "owner",
+      "note": "作成者のみ閲覧可。共有はユーザーが共有メニューで行う"
+    },
+    "files": {
+      "online": "aquarium/index.html",
+      "offline": "aquarium/aquarium-offline.html（27.4MB、軽量モデル埋め込み。GLB由来のためgit管理外）",
+      "build": "aquarium/build_aquarium.py"
+    },
+    "tank": {
+      "w": 4.0,
+      "d": 1.2,
+      "h": 2.0,
+      "water": 1.9,
+      "note": "那覇空港到着ロビーの水槽の正確な寸法は未確認のため仮の寸法"
+    },
+    "model_contract": "提供GLBの Swim/Breathe クリップと鰭マテリアルをそのまま使用（速度で重み付け）。Web用に形状JSON＋JPGへ変換（標準: 皮膚格子1/2・テクスチャ2048、軽量: 1/3・1024）",
+    "layout_adjustment": "洞窟の石3個を約18cm手前へ移し、入口を少し広げた（奥の主岩と重なって中に空間が無かったため。構図は承認版のまま）",
+    "rock_textures": "仮の手続き生成テクスチャ。Meta AI依頼 004〜006 の画像が届いたら差し替える",
+    "verified": [
+      "PC幅・スマホ幅(iPhone 13相当)でコンソールエラーなし",
+      "4分間の模擬で7匹とも岩・ガラス・砂にめり込みなし",
+      "洞窟の出入りの繰り返し",
+      "配置編集・石ごと/全体の色変更・保存・デフォルトに戻す",
+      "観察モードと解説",
+      "軽量モード自動選択",
+      "通信不要版を通信遮断で起動"
+    ],
+    "unverified": [
+      "実機スマホのGPUでの速度",
+      "公開先での外部共有"
+    ]
   },
   "history": [
     {
@@ -188,6 +232,27 @@
       "stage": "layout",
       "event": "proposed",
       "version": 2
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "models",
+      "event": "swap_approved",
+      "quote": "入れ替えてOK",
+      "note": "アデヤッコ⇔イナズマヤッコのファイルを見た目に合わせて入れ替え"
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "layout",
+      "event": "approved",
+      "version": 2,
+      "quote": "レイアウトもこれで進めてください"
+    },
+    {
+      "at": "2026-12-13",
+      "stage": "aquarium",
+      "event": "published",
+      "version": 1,
+      "note": "Artifact（非公開）に初版を公開"
     }
   ]
 }

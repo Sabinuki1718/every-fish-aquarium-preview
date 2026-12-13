@@ -1,1 +1,5 @@
 source-models/
+# derived from the private GLBs above: kept local / in the private artifact, not in this public repository
+aquarium/models/
+aquarium/aquarium-offline.html
+aquarium/__pycache__/

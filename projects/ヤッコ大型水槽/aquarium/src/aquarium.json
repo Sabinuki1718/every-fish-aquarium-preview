@@ -1,0 +1,429 @@
+{
+ "version": 2,
+ "source": "layout/v2/layout.json（2026-12-13 承認『入れ替えてOK、レイアウトもこれで進めてください』）",
+ "units": "m。水槽の床の中心が原点、+y 上、+z 前面ガラス、-x 左。岩は中心（y は砂の基準面 0.08 m からの高さ）と半径",
+ "tank": {
+  "w": 4.0,
+  "d": 1.2,
+  "h": 2.0,
+  "water": 1.9,
+  "sand": 0.08,
+  "sand_slope": 0.06,
+  "sand_tile": 0.16
+ },
+ "stones": [
+  {
+   "id": "peak-1",
+   "group": "peak",
+   "x": 1.6,
+   "y": 0.35,
+   "z": -0.3,
+   "rx": 0.4,
+   "ry": 0.38,
+   "rz": 0.3,
+   "seed": 855,
+   "color": "purple",
+   "label": "右奥の主岩 1"
+  },
+  {
+   "id": "peak-2",
+   "group": "peak",
+   "x": 1.25,
+   "y": 0.3,
+   "z": -0.25,
+   "rx": 0.42,
+   "ry": 0.32,
+   "rz": 0.33,
+   "seed": 981,
+   "color": "purple",
+   "label": "右奥の主岩 2"
+  },
+  {
+   "id": "peak-3",
+   "group": "peak",
+   "x": 1.75,
+   "y": 0.8,
+   "z": -0.38,
+   "rx": 0.25,
+   "ry": 0.4,
+   "rz": 0.2,
+   "seed": 406,
+   "color": "purple",
+   "label": "右奥の主岩 3"
+  },
+  {
+   "id": "peak-4",
+   "group": "peak",
+   "x": 1.45,
+   "y": 0.78,
+   "z": -0.35,
+   "rx": 0.33,
+   "ry": 0.32,
+   "rz": 0.25,
+   "seed": 851,
+   "color": "purple",
+   "label": "右奥の主岩 4"
+  },
+  {
+   "id": "peak-5",
+   "group": "peak",
+   "x": 1.55,
+   "y": 1.15,
+   "z": -0.4,
+   "rx": 0.26,
+   "ry": 0.28,
+   "rz": 0.18,
+   "seed": 280,
+   "color": "purple",
+   "label": "右奥の主岩 5"
+  },
+  {
+   "id": "peak-6",
+   "group": "peak",
+   "x": 1.7,
+   "y": 1.42,
+   "z": -0.45,
+   "rx": 0.17,
+   "ry": 0.2,
+   "rz": 0.13,
+   "seed": 575,
+   "color": "purple",
+   "label": "右奥の主岩 6"
+  },
+  {
+   "id": "peak-7",
+   "group": "peak",
+   "x": 1.12,
+   "y": 0.95,
+   "z": -0.38,
+   "rx": 0.32,
+   "ry": 0.11,
+   "rz": 0.2,
+   "seed": 746,
+   "color": "purple",
+   "label": "右奥の主岩 7"
+  },
+  {
+   "id": "cave-1",
+   "group": "cave",
+   "x": 0.88,
+   "y": 0.15,
+   "z": 0.2,
+   "rx": 0.14,
+   "ry": 0.18,
+   "rz": 0.14,
+   "seed": 683,
+   "color": "purple",
+   "label": "洞窟 1"
+  },
+  {
+   "id": "cave-2",
+   "group": "cave",
+   "x": 1.5,
+   "y": 0.14,
+   "z": 0.24,
+   "rx": 0.15,
+   "ry": 0.17,
+   "rz": 0.14,
+   "seed": 343,
+   "color": "purple",
+   "label": "洞窟 2"
+  },
+  {
+   "id": "cave-3",
+   "group": "cave",
+   "x": 1.18,
+   "y": 0.37,
+   "z": 0.2,
+   "rx": 0.38,
+   "ry": 0.1,
+   "rz": 0.17,
+   "seed": 235,
+   "color": "purple",
+   "label": "洞窟 3"
+  },
+  {
+   "id": "slope-1",
+   "group": "slope",
+   "x": 0.78,
+   "y": 0.22,
+   "z": -0.3,
+   "rx": 0.33,
+   "ry": 0.26,
+   "rz": 0.28,
+   "seed": 674,
+   "color": "purple",
+   "label": "斜面 1"
+  },
+  {
+   "id": "slope-2",
+   "group": "slope",
+   "x": 0.82,
+   "y": 0.55,
+   "z": -0.38,
+   "rx": 0.25,
+   "ry": 0.22,
+   "rz": 0.2,
+   "seed": 689,
+   "color": "purple",
+   "label": "斜面 2"
+  },
+  {
+   "id": "slope-3",
+   "group": "slope",
+   "x": 0.38,
+   "y": 0.16,
+   "z": -0.35,
+   "rx": 0.28,
+   "ry": 0.2,
+   "rz": 0.25,
+   "seed": 547,
+   "color": "purple",
+   "label": "斜面 3"
+  },
+  {
+   "id": "slope-4",
+   "group": "slope",
+   "x": 0.42,
+   "y": 0.38,
+   "z": -0.42,
+   "rx": 0.18,
+   "ry": 0.15,
+   "rz": 0.15,
+   "seed": 28,
+   "color": "purple",
+   "label": "斜面 4"
+  },
+  {
+   "id": "slope-5",
+   "group": "slope",
+   "x": 0.02,
+   "y": 0.1,
+   "z": -0.4,
+   "rx": 0.22,
+   "ry": 0.12,
+   "rz": 0.2,
+   "seed": 187,
+   "color": "purple",
+   "label": "斜面 5"
+  },
+  {
+   "id": "slope-6",
+   "group": "slope",
+   "x": -0.32,
+   "y": 0.06,
+   "z": -0.45,
+   "rx": 0.16,
+   "ry": 0.08,
+   "rz": 0.14,
+   "seed": 778,
+   "color": "purple",
+   "label": "斜面 6"
+  },
+  {
+   "id": "accent-1",
+   "group": "accent",
+   "x": -0.95,
+   "y": 0.05,
+   "z": 0.15,
+   "rx": 0.15,
+   "ry": 0.07,
+   "rz": 0.12,
+   "seed": 796,
+   "color": "purple",
+   "label": "左手前の小石"
+  }
+ ],
+ "fish": [
+  {
+   "id": "pomacanthus-imperator",
+   "model": "pomacanthus-imperator",
+   "tl": 0.35,
+   "start": [
+    -0.5,
+    1.0,
+    0.1
+   ],
+   "dir": 1,
+   "behavior": {
+    "mode": "cruise",
+    "x": [
+     -1.8,
+     1.0
+    ],
+    "y": [
+     0.5,
+     1.5
+    ],
+    "speed": 0.16
+   },
+   "info": [
+    "タテジマキンチャクダイ",
+    "Pomacanthus imperator",
+    "インド・太平洋のサンゴ礁に広く分布。成魚は青地に黄色の細い縞、目を通る黒い帯が目印。幼魚は白い渦巻き模様で、成長とともに模様が大きく変わる。全長約40cm。"
+   ]
+  },
+  {
+   "id": "pomacanthus-xanthometopon",
+   "model": "pomacanthus-navarchus",
+   "tl": 0.34,
+   "start": [
+    0.3,
+    1.25,
+    0.0
+   ],
+   "dir": -1,
+   "behavior": {
+    "mode": "cruise",
+    "x": [
+     -0.8,
+     1.3
+    ],
+    "y": [
+     0.55,
+     1.4
+    ],
+    "speed": 0.14
+   },
+   "info": [
+    "アデヤッコ",
+    "Pomacanthus xanthometopon",
+    "インド・西太平洋のサンゴ礁にすむ。青い顔に黄色い眼帯、背鰭のうしろの黒い眼状斑が特徴。岩陰や洞窟の近くで暮らす。全長約38cm。"
+   ]
+  },
+  {
+   "id": "pomacanthus-navarchus",
+   "model": "pomacanthus-xanthometopon",
+   "tl": 0.24,
+   "start": [
+    1.2,
+    0.18,
+    0.22
+   ],
+   "dir": -1,
+   "behavior": {
+    "mode": "home",
+    "home_group": "cave",
+    "range": 0.7,
+    "speed": 0.11
+   },
+   "info": [
+    "イナズマヤッコ",
+    "Pomacanthus navarchus",
+    "西太平洋のサンゴ礁にすむ。橙黄色の体に、顔から腹へ青い帯が入る。隠れ場所の近くからあまり離れない。全長約28cm。"
+   ]
+  },
+  {
+   "id": "pygoplites-diacanthus",
+   "model": "pygoplites-diacanthus",
+   "tl": 0.22,
+   "start": [
+    0.55,
+    0.75,
+    -0.05
+   ],
+   "dir": 1,
+   "behavior": {
+    "mode": "rock",
+    "groups": [
+     "peak",
+     "slope",
+     "cave"
+    ],
+    "speed": 0.1
+   },
+   "info": [
+    "ニシキヤッコ",
+    "Pygoplites diacanthus",
+    "インド・太平洋の礁にすむ。橙色の地に、青く縁取られた白い横帯が並ぶ。洞窟や岩陰の近くを泳ぎ、カイメンやホヤを食べる。全長約25cm。"
+   ]
+  },
+  {
+   "id": "holacanthus-ciliaris",
+   "model": "holacanthus-ciliaris",
+   "tl": 0.38,
+   "start": [
+    -1.2,
+    1.3,
+    0.2
+   ],
+   "dir": 1,
+   "behavior": {
+    "mode": "cruise",
+    "x": [
+     -1.8,
+     0.7
+    ],
+    "y": [
+     0.7,
+     1.65
+    ],
+    "speed": 0.17
+   },
+   "info": [
+    "クイーンエンゼル",
+    "Holacanthus ciliaris",
+    "西大西洋・カリブ海の礁にすむ。額の青く縁取られた黒い斑が「王冠」に見えることが名の由来。主にカイメンを食べる。全長約45cm。"
+   ]
+  },
+  {
+   "id": "holacanthus-passer",
+   "model": "holacanthus-passer",
+   "tl": 0.3,
+   "start": [
+    -0.2,
+    0.45,
+    0.25
+   ],
+   "dir": -1,
+   "behavior": {
+    "mode": "cruise",
+    "x": [
+     -1.6,
+     0.6
+    ],
+    "y": [
+     0.3,
+     0.9
+    ],
+    "speed": 0.14
+   },
+   "info": [
+    "キングエンゼル",
+    "Holacanthus passer",
+    "東太平洋（カリフォルニア湾〜ペルー）の岩礁にすむ。濃紺の体に白い横帯が1本、尾鰭は黄色。全長約36cm。"
+   ]
+  },
+  {
+   "id": "apolemichthys-arcuatus",
+   "model": "apolemichthys-arcuatus",
+   "tl": 0.17,
+   "start": [
+    0.95,
+    1.4,
+    -0.1
+   ],
+   "dir": -1,
+   "behavior": {
+    "mode": "rock",
+    "groups": [
+     "peak"
+    ],
+    "ymin": 0.8,
+    "speed": 0.09
+   },
+   "info": [
+    "ブラックバンデッドエンゼル",
+    "Apolemichthys arcuatus",
+    "ハワイ諸島とジョンストン島だけにすむ固有種。口先から背鰭へ黒い帯が走る（英名 Bandit angelfish）。やや深い岩礁に多い。全長約18cm。"
+   ]
+  }
+ ],
+ "palette": {
+  "purple": "紫（石灰藻）",
+  "bluegrey": "灰青",
+  "red": "赤茶"
+ },
+ "note": "クイーンエンゼル（西大西洋）、キングエンゼル（東太平洋）、ブラックバンデッドエンゼル（ハワイ）と他の4種は生息する海が違う。展示用の仮想の混泳水槽。",
+ "model_swap": "アデヤッコ⇔イナズマヤッコはドライブのファイル名と見た目が逆だったため、見た目に合わせて入れ替えて使用（ユーザー承認『入れ替えてOK』）"
+}

@@ -49,7 +49,7 @@
 
 標準の③では、体型と模様に合う図面を選び、体型が合う魚に [側面素材から胴体と鰭を組み立てる手順](.agents/skills/build-fish-3d-from-views/references/side-view-assembly.md) を使える。観賞時に見えやすい鰭の半透明、付け根、尾柄を静止時と遊泳時に確認する。
 
-採寸表を使う試行、胸鰭の写り込みの局所補正、新旧手順の比較方法は[採寸ベースの試験ルート](.agents/skills/build-fish-3d-from-views/references/measured-workflow-pilot.md)を参照。既定の手順と承認順は変わりません。
+鰭は新方式を優先し、胴体と上面図は左右の厚み・断面に応じて選ぶ試行、および胸鰭の局所補正は[採寸ベースの試験ルート](.agents/skills/build-fish-3d-from-views/references/measured-workflow-pilot.md)を参照。既定の手順と承認順は変わりません。
 
 アクアリウム用モデルは、魚種に合う鰭・口・鰓の可動を既定とする。Fish Kitの眼の動きは、リアル調を明示された可動モデルに限り追加する。鰭は側面図・三面図の両フローで、[Fish Kitに近い鰭制御](.agents/skills/build-fish-3d-from-views/references/fin-animation.md)を標準とする。胸鰭の基部からの開閉と滑らかなしなり、背鰭・尻鰭の独立した揺れ、速度・旋回への追従、個体別の位相を魚種に合わせて実装する。単独の静止造形依頼やユーザーの明示指定は優先する。動作をGLBへ保存し、[モデル機能一覧と鰭仕様](.agents/skills/build-fish-3d-from-views/references/model-contract.md)で実装状態と検証範囲を引き継ぐ。水槽では生体をクリック・タップすると個体に寄り、標準和名・学名・短い解説を表示する。特殊な動作は[魚種別アニメーション](.agents/skills/build-fish-3d-from-views/references/species-animation.md)、居付き・混群・地方名の学習表示は[行動・構成・学習情報](.agents/skills/build-aquarium-from-fish-model/references/behavior-and-learning.md)を参照する。
 

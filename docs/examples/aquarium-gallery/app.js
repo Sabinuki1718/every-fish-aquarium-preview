@@ -34,6 +34,7 @@ const exhibits = [
     ],
     "completed": "2026-12-18",
     "model": "Claude Opus 5.5",
+    "imageModel": "Gemini",
     "group": "claude-code",
     "url": "aquariums/mixed-swordtail/"
   },

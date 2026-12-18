@@ -17,6 +17,27 @@ const groups = [
 
 const exhibits = [
   {
+    "title": "ミックスソードテール水槽",
+    "image": "mixed-swordtail.webp",
+    "species": [
+      "グリーンソードテール（野生型）",
+      "レッドソードテール",
+      "ネオンソードテール",
+      "レッドワグソードテール",
+      "三色ソードテール",
+      "アルビノレッドソードテール",
+      "紅白ソードテール",
+      "パイナップルソードテール",
+      "レッドタキシードソードテール",
+      "ネオンブルータキシードソードテール",
+      "ハイフィン・ルビーアイ・タンジェリンソードテール"
+    ],
+    "completed": "2026-12-18",
+    "model": "Claude Opus 5.5",
+    "group": "claude-code",
+    "url": "aquariums/mixed-swordtail/"
+  },
+  {
     "title": "共生ハゼの水槽",
     "image": "kyosei-haze.webp",
     "species": [

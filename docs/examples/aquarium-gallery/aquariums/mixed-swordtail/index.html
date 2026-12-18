@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ミックスソードテール水槽</title>
+<meta name="claude:search" content="60cm水槽にソードテール（Xiphophorus hellerii）を泳がせる3D水景。野生型グリーンと色違い10品種のソードテールが1品種1ペアずつ泳ぎ、オスはメスの前で体を横に向けて求愛する。魚をタップして観察できる。水草はアメリカンスプライトとカボンバ。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<style>
+/* Layout: the tank fills a dark room; title top-left, controls float along the bottom edge,
+   the fish card opens top-right (bottom on phones), and the layout editor opens as a sheet above the controls. */
+:root{
+  --room:#10222a; --room-2:#1a3a45; --ink:#e9f2ef; --ink-soft:#a3bcb8; --accent:#ff8a4c; --line:#2e4c55; --sheet:#11242b;
+  --display:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--room);color:var(--ink);font-family:var(--body);overflow:hidden}
+#stage{position:relative;height:100%;background:radial-gradient(120% 90% at 50% 40%,var(--room-2) 40%,var(--room))}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:absolute;top:12px;left:0;right:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;display:grid;gap:2px}
+h1{font-family:var(--display);font-weight:600;text-shadow:0 0 18px rgba(80,190,230,.35);font-size:clamp(20px,4.6vw,28px);letter-spacing:.08em;margin:0;text-wrap:balance}
+.hint{margin:0;color:var(--ink-soft);font-size:12.5px;line-height:1.6}
+body[data-mode="edit"] .hint-view,body[data-mode="view"] .hint-edit{display:none}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:8px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+button,select{white-space:nowrap;font:500 14px var(--body);color:var(--ink);background:color-mix(in srgb,var(--sheet) 82%,transparent);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--sheet))}
+option{background:var(--sheet);color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex}
+.seg button:first-child{border-radius:999px 0 0 999px}.seg button:last-child{border-radius:0 999px 999px 0;border-left:0}
+#watch-bar{display:inline-flex;gap:6px}
+#edit-panel{position:absolute;left:0;right:0;bottom:64px;max-height:calc(100% - 120px);display:flex;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.sheet{pointer-events:auto;width:min(560px,100%);max-height:min(42vh,100%);overflow:auto;background:color-mix(in srgb,var(--sheet) 94%,transparent);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row > label{font-size:13px;color:var(--ink-soft);min-width:4.5em}
+input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.note{margin:0;font-size:12px;color:var(--ink-soft);line-height:1.6}
+#info{position:absolute;top:84px;right:max(16px,env(safe-area-inset-right,0px));width:min(320px,calc(100% - 32px));background:color-mix(in srgb,var(--sheet) 90%,transparent);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#info-text{white-space:pre-line}
+#info p{margin:0;font-size:13px;line-height:1.7;color:var(--ink-soft)}
+#info .info-name{display:grid;gap:0}
+#info-name{font-family:var(--display);font-size:18px;color:var(--ink)}
+#info-sci{font-style:italic;font-size:12px}
+@media (max-width:600px){#info{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;padding:10px 12px;gap:6px}
+  body.watching .hint{display:none}
+  .bar{gap:6px;padding-top:6px}
+  .bar button,.bar select{min-height:36px;padding:6px 12px;font-size:13px}
+  .bar select{max-width:100%;min-width:0;text-overflow:ellipsis}
+  #watch-select{flex:1 1 100%}
+  #watch-bar{flex:1 1 100%;flex-wrap:wrap}
+  #variety-select{flex:1 1 100%}
+  #watch-bar button{flex:1 1 0}
+  body.watching .bar .seg,body.watching #bgm,body.watching .q{display:none}
+  #quality-now{display:none}
+  #info-name{font-size:16px}
+  #info-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  #info.open #info-text{display:block}}
+body[data-mode="edit"] #info{display:none}
+#status{position:absolute;inset:0;display:grid;place-items:center;padding-inline:16px;text-align:center}
+#status div{display:grid;gap:10px;justify-items:center;max-width:30em;pointer-events:auto}
+#status{z-index:20;pointer-events:none}
+#status p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.7}
+#toast{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink)}
+.q{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft)}
+.q select{min-height:32px;padding:4px 10px;font-size:12px}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+<div id="stage">
+  <canvas id="view" aria-label="ミックスソードテール水槽：ソードテールが泳ぐ60cmの3D水槽"></canvas>
+  <header>
+    <h1>ミックスソードテール水槽</h1>
+    <p class="hint hint-view">ドラッグで回転、ピンチ・ホイールで拡大。魚をタップすると、その1匹を追いかけて観察できます。</p>
+    <p class="hint hint-edit">水草をタップして選び、ドラッグで動かせます。下の欄でも調整できます。</p>
+  </header>
+  <div id="toast" role="status" hidden></div>
+  <aside id="info" hidden aria-live="polite">
+    <p class="info-name"><span id="info-name"></span><span id="info-sci"></span></p>
+    <p id="info-text"></p>
+  </aside>
+  <div id="edit-panel" hidden>
+    <div class="sheet">
+      <div class="row"><label for="obj-select">選択</label><select id="obj-select"><option value="">（なし）</option></select></div>
+      <div id="obj-controls" hidden style="display:grid;gap:10px">
+        <div class="row"><label for="pos-x">左右（cm）</label><input id="pos-x" type="range" min="-30" max="30" step="0.5"></div>
+        <div class="row"><label for="pos-z">前後（cm）</label><input id="pos-z" type="range" min="-15" max="15" step="0.5"></div>
+        <div class="row"><label for="rot-y">向き（度）</label><input id="rot-y" type="range" min="-180" max="180" step="1"></div>
+        <div class="row" id="stone-color"><label>この石の色</label><button type="button" data-color="blue">青系</button><button type="button" data-color="black">黒系</button></div>
+      </div>
+      <div class="row" id="all-stones"><label>石をすべて</label><button type="button" data-all-color="blue">青系にする</button><button type="button" data-all-color="black">黒系にする</button></div>
+      <div class="row"><button type="button" id="reset">デフォルトに戻す</button></div>
+      <p class="note">配置と色はこのブラウザに保存され、次に開いたときに続きから表示されます。「デフォルトに戻す」で最初の配置に戻ります。</p>
+    </div>
+  </div>
+  <div class="bar">
+    <span class="seg"><button type="button" id="mode-view" aria-pressed="true">眺める</button><button type="button" id="mode-edit" aria-pressed="false">配置を変更</button></span>
+    <select id="watch-select" aria-label="観察する魚"><option value="">観察：全体を見る</option></select>
+    <span id="watch-bar" hidden><select id="variety-select" aria-label="この魚の品種"></select><button type="button" id="watch-pause" aria-pressed="false">止める</button><button type="button" id="watch-next">次の魚</button><button type="button" id="watch-end">全体へ</button></span>
+    <button type="button" id="bgm" aria-pressed="false">♪ BGM</button>
+    <span id="views"><button type="button" data-view="front">正面</button> <button type="button" data-view="oblique">斜め</button> <button type="button" data-view="top">上から</button></span>
+    <span class="q"><span id="quality-now"></span><select id="quality" aria-label="画質"><option value="auto">画質：自動</option><option value="standard">標準（水面の反射・屈折と影あり）</option><option value="light">軽量（スマホ向け）</option></select></span>
+  </div>
+  <div id="status"><div><p>読み込み中…</p><button type="button" hidden>再読み込み</button><button type="button" id="to-light" hidden>軽量表示で開き直す</button></div></div>
+</div>
+<script>window.AQUARIUM_ASSETS={"layout": {"version": 7, "units": "cm; tank center at origin, floor y=0, front glass +z, left -x", "tank": {"w": 60, "d": 30, "h": 36, "water": 33, "background": "black back screen (ユーザー指定)", "substrate": "大磯砂（黒・灰・茶の混じった丸い小砂利）。手前3cm→奥6cm。砂紋なし", "light": "white LED top light with soft caustics"}, "style": "石なし（ユーザー指定）。後景の左右奥にアメリカンスプライトの大株、奥にカボンバ、中景の左右にアメリカンスプライトの株", "fish": [{"id": "sw-f1", "sex": "female", "variety": "green-wild", "length_cm": 9, "pos": [16, 8, 7], "heading_deg": 160}, {"id": "sw-m1", "sex": "male", "variety": "green-wild", "length_cm": 10, "pos": [20, 9.5, 9], "heading_deg": 160}, {"id": "sw-f2", "sex": "female", "variety": "red", "length_cm": 9, "pos": [-9, 15, -4], "heading_deg": 20}, {"id": "sw-m2", "sex": "male", "variety": "red", "length_cm": 10, "pos": [-5, 16.5, -2], "heading_deg": 20}, {"id": "sw-f3", "sex": "female", "variety": "neon", "length_cm": 9, "pos": [-19, 22, 5], "heading_deg": 340}, {"id": "sw-m3", "sex": "male", "variety": "neon", "length_cm": 10, "pos": [-15, 23.5, 7], "heading_deg": 340}, {"id": "sw-f4", "sex": "female", "variety": "redwag", "length_cm": 9, "pos": [-4, 12, -4], "heading_deg": 160}, {"id": "sw-m4", "sex": "male", "variety": "redwag", "length_cm": 10, "pos": [0, 13.5, -2], "heading_deg": 160}, {"id": "sw-f5", "sex": "female", "variety": "calico", "length_cm": 9, "pos": [11, 19, -4], "heading_deg": 340}, {"id": "sw-m5", "sex": "male", "variety": "calico", "length_cm": 10, "pos": [15, 20.5, -2], "heading_deg": 340}, {"id": "sw-f6", "sex": "female", "variety": "albino", "length_cm": 9, "pos": [-24, 9, -4], "heading_deg": 20}, {"id": "sw-m6", "sex": "male", "variety": "albino", "length_cm": 10, "pos": [-20, 10.5, -2], "heading_deg": 20}, {"id": "sw-f7", "sex": "female", "variety": "kohaku", "length_cm": 9, "pos": [21, 16, -1], "heading_deg": 20}, {"id": "sw-m7", "sex": "male", "variety": "kohaku", "length_cm": 10, "pos": [25, 17.5, 1], "heading_deg": 20}, {"id": "sw-f8", "sex": "female", "variety": "pineapple", "length_cm": 9, "pos": [6, 23, 7], "heading_deg": 340}, {"id": "sw-m8", "sex": "male", "variety": "pineapple", "length_cm": 10, "pos": [10, 24.5, 9], "heading_deg": 340}, {"id": "sw-f9", "sex": "female", "variety": "tuxedo", "length_cm": 9, "pos": [-14, 13, -4], "heading_deg": 160}, {"id": "sw-m9", "sex": "male", "variety": "tuxedo", "length_cm": 10, "pos": [-10, 14.5, -2], "heading_deg": 160}, {"id": "sw-f11", "sex": "female", "variety": "bluetux", "length_cm": 9, "pos": [-3, 26, 2], "heading_deg": 20}, {"id": "sw-m11", "sex": "male", "variety": "bluetux", "length_cm": 10, "pos": [1, 27.5, 4], "heading_deg": 20}, {"id": "sw-f10", "sex": "female", "variety": "hifin", "length_cm": 9, "pos": [1, 20, -4], "heading_deg": 160}, {"id": "sw-m10", "sex": "male", "variety": "hifin", "length_cm": 10, "pos": [5, 21.5, -2], "heading_deg": 160}], "objects": [{"id": "plant-cabomba-1", "kind": "plant", "species": "カボンバ", "role": "左奥の高い群", "pos": [-14, 0, -12.5], "count": 18, "height": 24}, {"id": "plant-cabomba-2", "kind": "plant", "species": "カボンバ", "role": "左奥の低い群", "pos": [-8, 0, -12.5], "count": 9, "height": 12}, {"id": "plant-cabomba-3", "kind": "plant", "species": "カボンバ", "role": "右奥の群", "pos": [16, 0, -13.2], "count": 12, "height": 18}, {"id": "plant-sprite-L", "kind": "plant", "species": "アメリカンスプライト", "role": "左の中景", "pos": [-12, 0, -5], "count": 2, "height": 22}, {"id": "plant-sprite-R", "kind": "plant", "species": "アメリカンスプライト", "role": "右の中景", "pos": [16, 0, -6], "count": 2, "height": 18}, {"id": "plant-sprite-BL", "kind": "plant", "species": "アメリカンスプライト", "role": "左奥", "pos": [-23, 0, -9], "count": 3, "height": 26}, {"id": "plant-sprite-BR", "kind": "plant", "species": "アメリカンスプライト", "role": "右奥", "pos": [24, 0, -9], "count": 3, "height": 25}], "notes": ["流木なし（ユーザー指定）", "カボンバは高さ違いで3群（ユーザー指定）", "底床は大磯砂（ユーザー指定「大磯に戻します」）", "カボンバを左右に寄せ、中央（x=±7cm）を空ける（ユーザー指定）", "石はすべて外す（ユーザー指定）", "バックスクリーンは黒（ユーザー指定）", "水草にアメリカンスプライトを追加（ユーザー指定）", "魚はソードテール（Xiphophorus hellerii）。野生型グリーンと色違い10品種を、1品種1ペアずつ（ユーザー指定）", "セキショウモ（バリスネリア）は外し、代わりにアメリカンスプライトを増やす（ユーザー指定）", "カリコの表記は「三色」（ユーザー指定）", "ネオンブルータキシードソードテールを1ペア追加（ユーザー指定）"], "assumptions": []}, "varieties": {"green-wild": {"name": "グリーンソードテール（野生型）", "male": {"shape": "fish/green-male.json?v=7", "tex": "fish/green-male.webp?v=7", "light": "fish/green-male-512.webp?v=7"}, "female": {"shape": "fish/green-female.json?v=7", "tex": "fish/green-female.webp?v=7", "light": "fish/green-female-512.webp?v=7"}, "text": {"male": "メキシコからホンジュラスにかけての大西洋側の川に棲む、カダヤシ科の卵胎生魚の野生型。\n尾びれの下側が剣のように長く伸びるのはオスだけで、これが名前の由来。\n臀びれは交尾器（ゴノポディウム）に変化している。", "female": "メキシコからホンジュラスにかけての大西洋側の川に棲む、カダヤシ科の卵胎生魚の野生型。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。\n腹の後ろ寄りに、妊娠すると濃くなる黒い斑（妊娠マーク）が出る。"}}, "red": {"name": "レッドソードテール", "male": {"shape": "fish/red-male.json?v=7", "tex": "fish/red-male.webp?v=7", "light": "fish/red-male-512.webp?v=7"}, "female": {"shape": "fish/red-female.json?v=7", "tex": "fish/red-female.webp?v=7", "light": "fish/red-female-512.webp?v=7"}, "text": {"male": "全身が赤く染まる、ソードテールの代表的な改良品種。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "全身が赤く染まる、ソードテールの代表的な改良品種。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "neon": {"name": "ネオンソードテール", "male": {"shape": "fish/neon-male.json?v=7", "tex": "fish/neon-male.webp?v=7", "light": "fish/neon-male-512.webp?v=7"}, "female": {"shape": "fish/neon-female.json?v=7", "tex": "fish/neon-female.webp?v=7", "light": "fish/neon-female-512.webp?v=7"}, "text": {"male": "体側の中央を青緑に光る線が走り、ひれが橙色に色づく改良品種。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "体側の中央を青緑に光る線が走り、ひれが橙色に色づく改良品種。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "redwag": {"name": "レッドワグソードテール", "male": {"shape": "fish/redwag-male.json?v=7", "tex": "fish/redwag-male.webp?v=7", "light": "fish/redwag-male-512.webp?v=7"}, "female": {"shape": "fish/redwag-female.json?v=7", "tex": "fish/redwag-female.webp?v=7", "light": "fish/redwag-female-512.webp?v=7"}, "text": {"male": "赤い体に、黒いひれを持つ改良品種（ワグテール模様）。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "赤い体に、黒いひれを持つ改良品種（ワグテール模様）。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "calico": {"name": "三色ソードテール", "male": {"shape": "fish/calico-male.json?v=7", "tex": "fish/calico-male.webp?v=7", "light": "fish/calico-male-512.webp?v=7"}, "female": {"shape": "fish/calico-female.json?v=7", "tex": "fish/calico-female.webp?v=7", "light": "fish/calico-female-512.webp?v=7"}, "text": {"male": "赤・黒・白がまだらに入る改良品種。模様は1匹ごとに違う。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "赤・黒・白がまだらに入る改良品種。模様は1匹ごとに違う。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "albino": {"name": "アルビノレッドソードテール", "male": {"shape": "fish/albino-male.json?v=7", "tex": "fish/albino-male.webp?v=7", "light": "fish/albino-male-512.webp?v=7"}, "female": {"shape": "fish/albino-female.json?v=7", "tex": "fish/albino-female.webp?v=7", "light": "fish/albino-female-512.webp?v=7"}, "text": {"male": "黒い色素を持たないアルビノの赤い品種。目が赤く見える。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "黒い色素を持たないアルビノの赤い品種。目が赤く見える。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "kohaku": {"name": "紅白ソードテール（コイソードテール）", "male": {"shape": "fish/kohaku-male.json?v=7", "tex": "fish/kohaku-male.webp?v=7", "light": "fish/kohaku-male-512.webp?v=7"}, "female": {"shape": "fish/kohaku-female.json?v=7", "tex": "fish/kohaku-female.webp?v=7", "light": "fish/kohaku-female-512.webp?v=7"}, "text": {"male": "錦鯉の紅白のように、赤と白の2色に塗り分けられる改良品種。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "錦鯉の紅白のように、赤と白の2色に塗り分けられる改良品種。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "pineapple": {"name": "パイナップルソードテール", "male": {"shape": "fish/pineapple-male.json?v=7", "tex": "fish/pineapple-male.webp?v=7", "light": "fish/pineapple-male-512.webp?v=7"}, "female": {"shape": "fish/pineapple-female.json?v=7", "tex": "fish/pineapple-female.webp?v=7", "light": "fish/pineapple-female-512.webp?v=7"}, "text": {"male": "黄色の地に、鱗の縁や体側の線が橙色を帯びる改良品種。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "黄色の地に、鱗の縁や体側の線が橙色を帯びる改良品種。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "tuxedo": {"name": "レッドタキシードソードテール", "male": {"shape": "fish/tuxedo-male.json?v=7", "tex": "fish/tuxedo-male.webp?v=7", "light": "fish/tuxedo-male-512.webp?v=7"}, "female": {"shape": "fish/tuxedo-female.json?v=7", "tex": "fish/tuxedo-female.webp?v=7", "light": "fish/tuxedo-female-512.webp?v=7"}, "text": {"male": "赤い体の中ほどから後ろに黒い部分が広がり、タキシードを着たように見える改良品種。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "赤い体の中ほどから後ろに黒い部分が広がり、タキシードを着たように見える改良品種。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "bluetux": {"name": "ネオンブルータキシードソードテール", "male": {"shape": "fish/bluetux-male.json?v=7", "tex": "fish/bluetux-male.webp?v=7", "light": "fish/bluetux-male-512.webp?v=7"}, "female": {"shape": "fish/bluetux-female.json?v=7", "tex": "fish/bluetux-female.webp?v=7", "light": "fish/bluetux-female-512.webp?v=7"}, "text": {"male": "背中側の鱗が青く金属光沢を帯び、体側の中ほどから尾の付け根までが黒く染まるタキシードの改良品種。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "背中側の鱗が青く金属光沢を帯び、体側の中ほどから尾の付け根までが黒く染まるタキシードの改良品種。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}, "hifin": {"name": "ハイフィン・ルビーアイ・タンジェリンソードテール", "male": {"shape": "fish/hifin-male.json?v=7", "tex": "fish/hifin-male.webp?v=7", "light": "fish/hifin-male-512.webp?v=7"}, "female": {"shape": "fish/hifin-female.json?v=7", "tex": "fish/hifin-female.webp?v=7", "light": "fish/hifin-female-512.webp?v=7"}, "text": {"male": "背びれが大きく伸びるハイフィンの改良品種。橙赤色（タンジェリン）の体に、赤い目（ルビーアイ）を持つ。\nオスは尾びれの下側が剣のように長く伸び、臀びれは交尾器（ゴノポディウム）に変化している。", "female": "背びれが大きく伸びるハイフィンの改良品種。橙赤色（タンジェリン）の体に、赤い目（ルビーアイ）を持つ。\nメスには剣がなく、臀びれは扇形のまま。オスより大きく育つ。"}}}, "textures": {"gravel-oiso": "textures/gravel-oiso.jpg", "gravel-oiso-n": "textures/gravel-oiso-n.jpg", "gravel-oiso-h": "textures/gravel-oiso-h.jpg", "gravel-side": "textures/gravel-side.jpg"}, "audio": {"bgm": "audio/lofi-aqua.mp3"}};</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+window.THREE = Object.assign({}, T, { OrbitControls });
+for (const src of ["lib.js", "app.js"]) {
+  await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.append(s); });
+}
+</script>
+
+</body></html>

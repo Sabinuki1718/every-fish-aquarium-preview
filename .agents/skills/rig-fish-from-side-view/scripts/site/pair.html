@@ -67,7 +67,7 @@ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed'
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ready)return;const k=b.dataset.k;st[k]=k==='sp'?+b.dataset.v:b.dataset.v;if(k==='sp')show0();else{if(k!=='view')show();aim()}});
 const show0=()=>document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(st[b.dataset.k])===b.dataset.v));
 const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;re.setPixelRatio(Math.min(devicePixelRatio,2));re.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(ready){if(!st.go){st.go=1;show(true)}aim();re.render(sc,cam)}};
-const ck=new T.Clock(),step=d=>{for(const k in fish)fish[k].mx.update(d);if(st.act==='cruise'){sand.offset.y+=d*.9*9/26}};
+const ck=new T.Clock(),step=d=>{for(const k in fish)fish[k].mx.update(d);if(st.act==='cruise'){sand.offset.y-=d*.9*9/26}};
 const tick=()=>{requestAnimationFrame(tick);if(window.__hold)return;step(Math.min(ck.getDelta(),.1)*st.sp);follow();oc.update();re.render(sc,cam)};
 window.__shot=(o,t)=>{window.__hold=true;Object.assign(st,o);show(true);aim();for(const k in fish)fish[k].mx.update(0);step(t);follow();oc.update();re.render(sc,cam)};
 Promise.all([load('m',MALE_GLB),load('f',FEMALE_GLB)]).then(()=>{for(const k in fish)for(const n in fish[k].ac){const c=fish[k].ac[n].getClip();c.userData={x:EXTRAS[k][n]}}

@@ -41,6 +41,7 @@
 | 全体の段取り・承認の記録・環境の確認 | [fish-to-3d-aquarium](.agents/skills/fish-to-3d-aquarium/SKILL.md) |
 | ①調査・②三面図 | [create-fish-3d-views](.agents/skills/create-fish-3d-views/SKILL.md) |
 | ③3Dモデル | [build-fish-3d-from-views](.agents/skills/build-fish-3d-from-views/SKILL.md) |
+| ③骨格と行動の動きを作り込む場合 | [rig-fish-from-side-view](.agents/skills/rig-fish-from-side-view/SKILL.md) |
 | ④レイアウト案・⑤3D水槽 | [build-aquarium-from-fish-model](.agents/skills/build-aquarium-from-fish-model/SKILL.md) |
 | ⑤鰭の半透明化 | [make-fish-fins-translucent](.agents/skills/make-fish-fins-translucent/SKILL.md) |
 | イラストの画風を保つ | [keep-illustration-style](.agents/skills/keep-illustration-style/SKILL.md) |
@@ -90,6 +91,7 @@ Fish Kitのファイルをユーザーが提示する必要はありません。
   fish-to-3d-aquarium/     全体の段取り。assets/ に three.js のオフライン版
   create-fish-3d-views/
   build-fish-3d-from-views/
+  rig-fish-from-side-view/
   build-aquarium-from-fish-model/
   make-fish-fins-translucent/
 AGENTS.md / CLAUDE.md         Codex・Claude Code への入口

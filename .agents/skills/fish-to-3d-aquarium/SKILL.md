@@ -78,6 +78,10 @@ Python・NumPy・Pillow が使えるときはこのスキルに従い、GLB と�
 
 長軸に沿って胴体の断面を組み立てやすい魚では、承認済みの側面図と厚み・基部等の補完資料から [側面素材を使う組み立て手順](../build-fish-3d-from-views/references/side-view-assembly.md) を選べる。側面から輪郭と色を取り、他の方向から厚みと鰭の位置を決める。
 
+### 骨格と行動の動きを作り込むとき：rig-fish-from-side-view
+
+写実調で標準的な体型の魚に、骨で動く口・鰓蓋・鰭や、求愛・産卵などの種ごとの行動を付けたいときは、[rig-fish-from-side-view](../rig-fish-from-side-view/SKILL.md) を選べる。承認済みの側面図1枚から作り、体の厚みと反対側は推定になる。三面図がある魚、アニメ調・イラスト調、エイ・カレイ・ウナギ型などは標準のスキルを使う。どちらで作ったかを `project.json` に記録する。
+
 ### Python・NumPy・Pillow が無いとき
 
 ③は Python・NumPy・Pillow が前提。無いときは[環境の確認](references/environment-check.md)に従い、何を入れるか・なぜ必要か・どこから入れるかを添えて導入を提案し、同意を得てから入れる。同意が無ければ、②までの成果を `project.json` に残して止める。

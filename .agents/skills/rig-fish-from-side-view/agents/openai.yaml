@@ -1,0 +1,4 @@
+interface:
+  display_name: "側面図から骨格・動き入りの魚を制作"
+  short_description: "真横の魚画像1枚から、骨格と行動モーション入りの写実的なGLBを作る"
+  default_prompt: "$rig-fish-from-side-view を使い、添付した真横の魚画像から、骨格と種ごとの動きを持つGLBモデルを作成してください。"

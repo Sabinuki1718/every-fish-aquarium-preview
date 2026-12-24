@@ -53,7 +53,10 @@
         "model": {
           "status": "not_started"
         }
-      }
+      },
+      "photos": [
+        "species/biwia-yodoensis/photos/01.jpg"
+      ]
     }
   ],
   "layout": {
@@ -87,6 +90,13 @@
       "event": "variant_chosen",
       "quote": "♂にします",
       "note": "背鰭の膨らみと鋸歯を必須修正に追加"
+    },
+    {
+      "at": "2026-12-24",
+      "stage": "side_view",
+      "event": "photo_received",
+      "quote": "これたぶん♀なきがしますね",
+      "note": "元写真。prompt-v3-male.txt を使用中止、指摘を見直し中。作る性別は再確認中"
     }
   ]
 }

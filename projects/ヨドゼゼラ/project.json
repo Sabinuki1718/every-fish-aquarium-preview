@@ -17,10 +17,10 @@
   },
   "species": [
     {
-      "id": "biwia-yodoensis",
+      "id": "biwia-yodoensis-female",
       "name_ja": "ヨドゼゼラ",
       "scientific_name": "Biwia yodoensis",
-      "variant": "成魚・雄・通常体色（婚姻色ではない）",
+      "variant": "成魚・雌・通常体色",
       "stages": {
         "research": {
           "status": "done",
@@ -56,7 +56,36 @@
       },
       "photos": [
         "species/biwia-yodoensis/photos/01.jpg"
-      ]
+      ],
+      "folder": "species/biwia-yodoensis"
+    },
+    {
+      "id": "biwia-yodoensis-male",
+      "name_ja": "ヨドゼゼラ",
+      "scientific_name": "Biwia yodoensis",
+      "variant": "成魚・雄・通常体色（婚姻色ではない）",
+      "stages": {
+        "research": {
+          "status": "done",
+          "files": [
+            "species/biwia-yodoensis/research.md"
+          ]
+        },
+        "side_view": {
+          "status": "not_started",
+          "note": "雌の側面図の承認後、それを元に作る"
+        },
+        "views": {
+          "status": "not_started"
+        },
+        "model": {
+          "status": "not_started"
+        }
+      },
+      "photos": [
+        "species/biwia-yodoensis/photos/01.jpg"
+      ],
+      "folder": "species/biwia-yodoensis"
     }
   ],
   "layout": {
@@ -97,6 +126,13 @@
       "event": "photo_received",
       "quote": "これたぶん♀なきがしますね",
       "note": "元写真。prompt-v3-male.txt を使用中止、指摘を見直し中。作る性別は再確認中"
+    },
+    {
+      "at": "2026-12-24",
+      "stage": "side_view",
+      "event": "variant_chosen",
+      "quote": "この際両方作りましょうか",
+      "note": "雌雄両方。雌を先に仕上げ、雄は雌の図を元にする"
     }
   ]
 }

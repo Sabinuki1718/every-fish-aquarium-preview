@@ -20,7 +20,7 @@
       "id": "biwia-yodoensis",
       "name_ja": "ヨドゼゼラ",
       "scientific_name": "Biwia yodoensis",
-      "variant": "成魚・通常体色（性別未決定）",
+      "variant": "成魚・雄・通常体色（婚姻色ではない）",
       "stages": {
         "research": {
           "status": "done",
@@ -79,7 +79,14 @@
       "at": "2026-12-24",
       "stage": "side_view",
       "event": "changes_requested",
-      "note": "v2: 共同検品NG。吻・口、体側前半の点列、腹縁の突起。prompt-v3.txt"
+      "note": "v2: 共同検品NG。吻・口、体側前半の点列、腹縁の突起。prompt-v3-male.txt"
+    },
+    {
+      "at": "2026-12-24",
+      "stage": "side_view",
+      "event": "variant_chosen",
+      "quote": "♂にします",
+      "note": "背鰭の膨らみと鋸歯を必須修正に追加"
     }
   ]
 }

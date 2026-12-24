@@ -14,6 +14,7 @@
 | `fish-to-3d-aquarium` | 全体の段取り、承認の記録、環境の確認 |
 | `create-fish-3d-views` | ①調査と②三面図 |
 | `build-fish-3d-from-views` | ③三面図から GLB（Python・NumPy・Pillow） |
+| `rig-fish-from-side-view` | ③真横の画像1枚から、骨格と行動モーション入りの写実的な GLB（標準的な体型。Python・NumPy・Pillow） |
 | `build-aquarium-from-fish-model` | ④背景レイアウト案と⑤3D水槽 |
 | `make-fish-fins-translucent` | ⑤の薄い鰭の半透明化 |
 | `keep-illustration-style` | イラストが提供されたとき、その画風を全工程で保つ |

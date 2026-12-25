@@ -155,17 +155,20 @@
     }
   ],
   "layout": {
-    "status": "awaiting_approval",
+    "status": "approved",
     "version": 1,
     "files": [
       "layout/v1/layout-v1.png",
       "layout/v1/layout.json",
       "layout/v1/layout-plan.md"
     ],
-    "request_quote": "2ペア 淀川ワンドをイメージしてください"
+    "request_quote": "2ペア 淀川ワンドをイメージしてください",
+    "approved_at": "2026-12-25",
+    "approval_quote": "OK"
   },
   "aquarium": {
-    "status": "not_started"
+    "status": "in_progress",
+    "note": "素材画像の生成待ち"
   },
   "history": [
     {
@@ -274,6 +277,13 @@
       "event": "request",
       "quote": "2ペア 淀川ワンドをイメージしてください",
       "note": "雄2・雌2"
+    },
+    {
+      "at": "2026-12-25",
+      "stage": "layout",
+      "event": "approved",
+      "quote": "OK",
+      "note": "v1"
     }
   ]
 }

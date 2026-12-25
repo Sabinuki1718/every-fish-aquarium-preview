@@ -57,7 +57,7 @@
           ]
         },
         "model": {
-          "status": "in_progress",
+          "status": "awaiting_approval",
           "route": "rig-fish-from-side-view",
           "version": 3,
           "files": [
@@ -67,10 +67,12 @@
           "review": {
             "version": 3,
             "mode": "joint",
-            "status": "in_review",
+            "status": "passed",
             "record": "species/biwia-yodoensis/reviews.md",
             "verdicts": {
-              "main": "OK"
+              "main": "OK",
+              "academic": "OK",
+              "hobby": "OK"
             }
           }
         }

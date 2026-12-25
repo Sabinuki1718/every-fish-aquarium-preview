@@ -59,13 +59,13 @@
         "model": {
           "status": "in_progress",
           "route": "rig-fish-from-side-view",
-          "version": 2,
+          "version": 3,
           "files": [
-            "species/biwia-yodoensis/model/glb/yodo_f-v2.glb"
+            "species/biwia-yodoensis/model/glb/yodo_f-v3.glb"
           ],
-          "sha256": "ea80acfc97f4364e2ba4783b40400972e472ddbd136ee653dda401218e37b8b2",
+          "sha256": "806edf6d2719c701653bcac8196f300cf214dca2c8c6afab4f9fa3aab0bfa6c7",
           "review": {
-            "version": 2,
+            "version": 3,
             "mode": "joint",
             "status": "in_review",
             "record": "species/biwia-yodoensis/reviews.md",

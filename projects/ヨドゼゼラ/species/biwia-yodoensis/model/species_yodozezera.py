@@ -20,14 +20,18 @@ def _j(s,f,a,q=92): return _J(s,f,_mouth(s,a) if f=='body_color.jpg' and s.c['ke
 def _ft(s):
     _FT(s); x0,y0,x1,y1,X,Y=s.ar['caudal']; h,w=int(round((y1-y0)*_fg.SC)),int(round((x1-x0)*_fg.SC)); X,Y=int(X),int(Y); t=s.at[Y:Y+h,X:X+w].astype(float); h,w=t.shape[:2]
     xs=(_np.arange(w)/_fg.SC+x0-s.X1)/s.k; ys=(_np.arange(h)/_fg.SC+y0-float(s.Y(435)))/s.k; al=t[...,3:]/255
-    f=1-_fg.sst(0,1,(xs[None]-4-6*_np.cos(_np.clip(ys/50,-1.5,1.5))[:,None])/38); f=f*_fg.sst(-42,-6,xs)[None]; f=f[...,None]*_np.clip(al/.2,0,1); a2=_np.maximum(al,f)
-    c=t[...,:3]; t[...,:3]=c+(c.mean(2,keepdims=True)*_np.array([.88,1.,1.1])-c)*.6*f
-    s.at[Y:Y+h,X:X+w]=_np.dstack([((t[...,:3]*al+_np.array([172,196,208.])*(a2-al))/_np.maximum(a2,1e-3)*(1+.10*f)+f*_np.array([9,7,5.])).clip(0,255),a2*255]).astype(_np.uint8); _J(s,'fins.png',s.at)
+    # 鰭の付け根に、隣り合う体の色（行ごとに拾う）を敷き、鰭条の濃淡を重ねて、不揃いに薄くする
+    G=lambda q,sg:_cv.GaussianBlur(q.astype(_np.float32),(0,0),sg); Q=_fg.Q; X_=lambda x:int(float(s.X(x))*Q); rows=((_np.arange(h)/_fg.SC+y0-s.yo)*Q); lo,hi=(float(s.Y(391))-s.yo)*Q,(float(s.Y(481))-s.yo)*Q
+    B=G(s.im[:,X_(984):X_(999)].astype(float),3.).mean(1); r=_np.clip(rows,lo,hi); B=_np.stack([_np.interp(r,_np.arange(len(B)),B[:,i]) for i in range(3)],-1); B=B.mean(1,keepdims=True)*.12+B*.88
+    src=t[...,:3]*al+246*(1-al); ratio=_np.clip((src/_np.maximum(G(src,9.),1)).mean(2),.5,1.12)**.75
+    jit=2.5*_np.sin(ys*.3)+1.5*_np.sin(ys*.71+1); e=(xs[None]-1-3*_np.cos(_np.clip(ys/50,-1.5,1.5))[:,None]-jit[:,None]*_np.clip(xs/12,0,1)[None]-22*(1-ratio))/62
+    f=(1-_np.clip(e,0,1))**1.8*_fg.sst(-42,-18,xs)[None]; f=G(f*_fg.sst(lo-5,lo+9,rows)[:,None]*(1-_fg.sst(hi-9,hi+5,rows))[:,None],1.2)[...,None]*_np.clip(al/.2,0,1); a2=_np.maximum(al,f); own=t[...,:3]; tis=B[:,None]*ratio[...,None]
+    m=f/_np.maximum(a2,1e-3); s.at[Y:Y+h,X:X+w]=_np.dstack([(own*(1-m)+tis*m).clip(0,255),a2*255]).astype(_np.uint8); _J(s,'fins.png',s.at)
 _fg.Fish.J=_j; _fg.Fish.fins_tex=_ft
 def m_yodo(a):
     S,h,s,b=a['S'],a['h'],a['s'],a['b']; w=(1-S(.10,.32,s))*S(.52,.80,b)*S(a['Y'](440),a['Y'](485),a['y']); ck=(1-S(a['X'](262),a['X'](285),a['x']))*S(a['Y'](440),a['Y'](462),a['y'])*S(.5,.8,b)
     return dict(metal=.20*w+.14*ck,rough=.5-.06*w-.04*ck,irid=.28*w+.2*ck,emis=0*w)
-_yt=[(958,387.6),(972,385.8),(986,383.2),(1002,379.5)]; _yb=[(958,482.6),(972,484.2),(986,486.8),(1002,490.5)]
+_yt=[(958,387.8),(972,386.8),(982,387.2),(990,390),(996,395.5),(1000,404),(1002,415)]; _yb=[(958,482.6),(972,483.),(982,482.4),(990,479.5),(996,474),(1000,466),(1002,455)]
 _y=dict(sci='Biwia yodoensis',xr=(73,1191),ym=432,front=134,body=(73,1002),tailtip=1191,adult_cm=7,
  eye=(154,418.5,29.5),pupil=(152,418.5,13.8),
  mouth=dict(line=[(73,467),(83,468.8),(86,470),(89,471.6),(93,474),(97,476.4)],apex=73,corner=96,sig=[(73,.6),(97,.5)],under=80,crease=.35,inner=(60,70,98)),lipthr=232,

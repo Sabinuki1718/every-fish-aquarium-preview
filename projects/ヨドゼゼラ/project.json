@@ -29,7 +29,7 @@
           ]
         },
         "side_view": {
-          "status": "in_progress",
+          "status": "waiting_approval",
           "version": 5,
           "files": [
             "species/biwia-yodoensis/views/images/side-v5.png"
@@ -38,12 +38,12 @@
           "review": {
             "version": 5,
             "mode": "joint",
-            "status": "pending",
+            "status": "passed",
             "record": "species/biwia-yodoensis/reviews.md",
             "verdicts": {
               "main": "OK",
-              "academic": "pending",
-              "hobby": "pending"
+              "academic": "OK",
+              "hobby": "OK"
             }
           }
         },
@@ -155,6 +155,13 @@
       "event": "local_fix",
       "quote": "はい",
       "note": "v4の写しを計算で局所修正してv5を作成"
+    },
+    {
+      "at": "2026-12-25",
+      "stage": "side_view",
+      "species": "biwia-yodoensis-female",
+      "event": "review_passed",
+      "note": "v5: 3者OK。ユーザー承認待ち"
     }
   ]
 }

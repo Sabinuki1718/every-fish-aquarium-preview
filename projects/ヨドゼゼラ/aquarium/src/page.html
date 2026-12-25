@@ -1,0 +1,47 @@
+<title>ヨドゼゼラの水槽</title>
+<meta name="claude:search" content="ヨドゼゼラの雄2匹と雌2匹が、淀川のワンドをイメージした水槽で泳ぐ3Dページ。回転や拡大のほか、1匹を追いかけて観察でき、石・流木・水草の配置と石の色も変えられる。3D aquarium, fish tank simulator.">
+<style>
+:root{--ink:#26301c;--soft:#566047;--sheet:#f5f6ee;--line:#bcc4a8;--acc:#b03a24;--room:#e4e9df;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#eef1e2;--soft:#b9c2a4;--sheet:#20271a;--line:#4c583c;--acc:#ff9a80;color-scheme:dark}}
+:root[data-theme=dark]{--ink:#eef1e2;--soft:#b9c2a4;--sheet:#20271a;--line:#4c583c;--acc:#ff9a80;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--room);color:var(--ink);font:15px/1.6 "Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+#stage{position:relative;height:100%;height:100dvh}canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:absolute;inset:12px 16px auto;pointer-events:none;color:#26301c}
+h1{font:600 clamp(21px,4.6vw,30px)/1.2 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;margin:0}header p{max-width:17em;margin:2px 0 0;font-size:13px;color:#4d583d}
+[data-watch] header{display:none}[data-mode=edit] .hv,[data-mode=view] .he{display:none}
+.bar{position:absolute;inset:auto 0 0;padding:8px 12px 12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+button,select{font:500 14px/1.2 inherit;font-family:inherit;font-size:14px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:8px 13px;min-height:44px;cursor:pointer}
+select{max-width:46vw}button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
+.panel{position:absolute;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+#info{top:84px;right:16px;width:min(320px,calc(100% - 32px))}#info p{margin:0;font-size:14px}#info-name{font-weight:700;font-size:17px}#info-sci{font-style:italic;font-size:13px;color:var(--soft);margin-left:8px}#info-act{color:var(--acc);font-weight:600}
+#edit-panel{left:50%;transform:translateX(-50%);bottom:70px;width:min(560px,calc(100% - 24px));max-height:44vh;overflow:auto}
+#obj-controls{display:grid;gap:4px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>label,.row>span{min-width:5em;font-size:14px}input[type=range]{flex:1;min-height:34px;accent-color:var(--acc)}.note{margin:0;font-size:13px;color:var(--soft)}
+#status{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#e4e9df;color:#26301c;text-align:center}#status div{display:grid;gap:10px;justify-items:center}
+#toast{position:absolute;top:80px;left:50%;transform:translateX(-50%);background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px;white-space:nowrap}
+@media(max-width:640px){#info{top:auto;bottom:128px;right:12px;width:calc(100% - 24px)}#edit-panel{bottom:126px;max-height:42vh}button,select{padding:8px 10px}}
+@media(max-height:520px){header p{display:none}#info{top:12px;width:280px}#edit-panel{max-height:60vh}}
+</style>
+<div id="stage">
+ <canvas id="view" aria-label="淀川のワンドをイメージした3D水槽。ヨドゼゼラの雄2匹と雌2匹が、砂泥の底の近くを泳ぐ"></canvas>
+ <header><h1>ヨドゼゼラの水槽</h1><p class="hv">淀川のワンドをイメージ。魚をタップすると追いかけます。</p><p class="he">石や水草をドラッグして動かせます。</p></header>
+ <div id="toast" role="status" hidden></div>
+ <aside id="info" class="panel" hidden><p><span id="info-name"></span><span id="info-sci"></span></p><p id="info-act"></p><p id="info-text"></p><div class="row"><button type="button" id="stop">止める</button><button type="button" id="next">次の魚</button><button type="button" id="info-close">全体へ</button></div></aside>
+ <div id="edit-panel" class="panel" hidden>
+  <div class="row"><label for="obj-select">選ぶ</label><select id="obj-select"><option value="">なし</option></select></div>
+  <div id="obj-controls" hidden>
+   <div class="row"><label for="pos-x">左右</label><input id="pos-x" type="range" min="-30" max="30" step=".5"></div>
+   <div class="row"><label for="pos-z">前後</label><input id="pos-z" type="range" min="-15" max="15" step=".5"></div>
+   <div class="row"><label for="rot-y">向き</label><input id="rot-y" type="range" min="-180" max="180"></div>
+   <div class="row" id="stone-color"><span>この石の色</span><button type="button" data-color="gray">灰色</button><button type="button" data-color="brown">茶色</button></div>
+  </div>
+  <div class="row"><span>すべての石</span><button type="button" data-all="gray">灰色</button><button type="button" data-all="brown">茶色</button><button type="button" id="reset">最初に戻す</button></div>
+  <p class="note">変更はこのブラウザに保存されます。</p>
+ </div>
+ <div class="bar"><span class="seg"><button type="button" id="mode-view">眺める</button><button type="button" id="mode-edit">配置を変更</button></span><button type="button" data-view="front">正面</button><button type="button" data-view="oblique">斜め</button><button type="button" data-view="top">上</button>
+  <select id="watch" aria-label="観察する魚"><option value="">観察：全体</option></select><select id="quality" aria-label="画質"><option value="auto">画質：自動</option><option value="standard">画質：標準</option><option value="light">画質：軽量</option></select></div>
+ <div id="status"><div><p>読み込み中…</p><button type="button" hidden>再読み込み</button></div></div>
+</div>
+__SCRIPTS__

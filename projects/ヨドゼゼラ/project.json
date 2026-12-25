@@ -167,8 +167,22 @@
     "approval_quote": "OK"
   },
   "aquarium": {
-    "status": "in_progress",
-    "note": "素材画像の生成待ち"
+    "status": "awaiting_user_check",
+    "layout_version": 1,
+    "files": [
+      "aquarium/aquarium-offline.html",
+      "aquarium/src/",
+      "aquarium/tools/build_aquarium.py",
+      "aquarium/textures/"
+    ],
+    "textures": "ユーザーがGeminiで生成（2026-12-25）",
+    "verified": [
+      "headless Chromiumで標準・軽量の表示、観察、タップ、配置の保存と復元",
+      "300秒の動きの計算で石へのめり込みなし"
+    ],
+    "unverified": [
+      "実機のスマホ"
+    ]
   },
   "history": [
     {

@@ -167,7 +167,7 @@
     "approval_quote": "OK"
   },
   "aquarium": {
-    "status": "awaiting_user_check",
+    "status": "approved",
     "layout_version": 1,
     "files": [
       "aquarium/aquarium-offline.html",
@@ -182,7 +182,11 @@
     ],
     "unverified": [
       "実機のスマホ"
-    ]
+    ],
+    "approval": {
+      "quote": "OK　これで完成とします",
+      "date": "2026-12-25"
+    }
   },
   "history": [
     {

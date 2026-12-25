@@ -234,9 +234,20 @@
       "note": "v5"
     },
     {
-      "date": "2026-12-25",
-      "event": "雌の3Dモデルv3と雄の側面図v1を承認",
-      "quote": "はい、雌の3Dモデルも雄の側面図も承認します"
+      "at": "2026-12-25",
+      "stage": "model",
+      "species": "biwia-yodoensis-female",
+      "event": "approved",
+      "quote": "はい、雌の3Dモデルも雄の側面図も承認します",
+      "note": "v3"
+    },
+    {
+      "at": "2026-12-25",
+      "stage": "side_view",
+      "species": "biwia-yodoensis-male",
+      "event": "approved",
+      "quote": "はい、雌の3Dモデルも雄の側面図も承認します",
+      "note": "v1"
     }
   ]
 }

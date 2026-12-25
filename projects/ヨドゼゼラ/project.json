@@ -29,7 +29,7 @@
           ]
         },
         "side_view": {
-          "status": "waiting_approval",
+          "status": "approved",
           "version": 5,
           "files": [
             "species/biwia-yodoensis/views/images/side-v5.png"
@@ -45,13 +45,34 @@
               "academic": "OK",
               "hobby": "OK"
             }
-          }
+          },
+          "approved_at": "2026-12-25",
+          "approval_quote": "はい、承認します"
         },
         "views": {
-          "status": "not_started"
+          "status": "approved",
+          "note": "側面素材ルート。side_view v5 の承認を参照",
+          "files": [
+            "species/biwia-yodoensis/views/images/side-v5.png"
+          ]
         },
         "model": {
-          "status": "not_started"
+          "status": "in_progress",
+          "route": "rig-fish-from-side-view",
+          "version": 1,
+          "files": [
+            "species/biwia-yodoensis/model/glb/yodo_f-v1.glb"
+          ],
+          "sha256": "2dc3e0b5fe4ea28e466851969ca8be1ab7bf9108332b562d01601a99a1e70fd1",
+          "review": {
+            "version": 1,
+            "mode": "joint",
+            "status": "in_review",
+            "record": "species/biwia-yodoensis/reviews.md",
+            "verdicts": {
+              "main": "OK"
+            }
+          }
         }
       },
       "photos": [
@@ -72,8 +93,24 @@
           ]
         },
         "side_view": {
-          "status": "not_started",
-          "note": "雌の側面図の承認後、それを元に作る"
+          "status": "awaiting_approval",
+          "version": 1,
+          "files": [
+            "species/biwia-yodoensis/views/images/male-side-v1.png"
+          ],
+          "sha256": "b8a699c3a242a9336ae2c8596b976b2c09d17633b7aa761767f5e92201855063",
+          "based_on": "雌 side-v5.png",
+          "review": {
+            "version": 1,
+            "mode": "joint",
+            "status": "passed",
+            "record": "species/biwia-yodoensis/reviews.md",
+            "verdicts": {
+              "main": "OK",
+              "academic": "OK",
+              "hobby": "OK"
+            }
+          }
         },
         "views": {
           "status": "not_started"
@@ -162,6 +199,14 @@
       "species": "biwia-yodoensis-female",
       "event": "review_passed",
       "note": "v5: 3者OK。ユーザー承認待ち"
+    },
+    {
+      "at": "2026-12-25",
+      "stage": "side_view",
+      "species": "biwia-yodoensis-female",
+      "event": "approved",
+      "quote": "はい、承認します",
+      "note": "v5"
     }
   ]
 }

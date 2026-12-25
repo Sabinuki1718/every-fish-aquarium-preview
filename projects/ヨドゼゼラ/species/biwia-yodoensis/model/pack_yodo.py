@@ -11,7 +11,7 @@ def r(a,b):
     global h
     assert h.count(a)==1,(h.count(a),a); h=h.replace(a,b)
 h=re.sub(r"const ACT=\[\[.*?\]\];","const ACT=[['cruise','泳ぐ','Cruise','Cruise'],['forage','底の摂餌','Forage','Forage'],['rest','着底','Rest','Rest'],['hover','定位','Hover','Hover'],['guard','縄張り','Guard','Hover'],['school','群れ','School','School'],['escape','逃げる','Escape','Escape']];const FL="+json.dumps(fl)+";",h,count=1,flags=re.S)
-r("F=-.66,YS=-.44","YS=-.44"); r("const st={act:'hover'","let F=-.2;const st={act:'cruise'"); r("who:'pair',sp:1","who:'pair',sp:1"); r("mus.visible=nr;floor.position.y=F;","mus.visible=false;F=FL[st.who==='f'?'f':'m'][a[st.who==='f'?3:2]];floor.position.y=F;")
+r("F=-.66,YS=-.44","YS=-.44"); r("const st={act:'hover'","let F=-.2;const st={act:'cruise'"); r("who:'pair',sp:1","who:'m',sp:1"); r("mus.visible=nr;floor.position.y=F;","mus.visible=false;F=FL[st.who==='f'?'f':'m'][a[st.who==='f'?3:2]];floor.position.y=F;")
 r("st[k]=k==='sp'?+b.dataset.v:b.dataset.v;","st[k]=k==='sp'?+b.dataset.v:b.dataset.v;if(k==='act'&&st.act==='guard'&&st.who==='f')st.who='pair';")
 r("['escort','court','spawn'].includes(st.act)","false"); r("if(['hover','watch'].includes(st.act))t[1]-=.2;",""); r("'雄':'雌'}　","'雄':'雌'}　")
 open(O+'/index.html','w',encoding='utf8').write(h)

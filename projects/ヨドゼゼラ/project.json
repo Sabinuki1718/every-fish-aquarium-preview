@@ -183,10 +183,8 @@
     "unverified": [
       "実機のスマホ"
     ],
-    "approval": {
-      "quote": "OK　これで完成とします",
-      "date": "2026-12-25"
-    }
+    "approved_at": "2026-12-25",
+    "approval_quote": "OK　これで完成とします"
   },
   "history": [
     {

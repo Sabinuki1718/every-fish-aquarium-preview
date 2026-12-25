@@ -57,7 +57,7 @@
           ]
         },
         "model": {
-          "status": "awaiting_approval",
+          "status": "approved",
           "route": "rig-fish-from-side-view",
           "version": 3,
           "files": [
@@ -74,7 +74,9 @@
               "academic": "OK",
               "hobby": "OK"
             }
-          }
+          },
+          "approved_at": "2026-12-25",
+          "approval_quote": "はい、雌の3Dモデルも雄の側面図も承認します"
         }
       },
       "photos": [
@@ -95,7 +97,7 @@
           ]
         },
         "side_view": {
-          "status": "awaiting_approval",
+          "status": "approved",
           "version": 1,
           "files": [
             "species/biwia-yodoensis/views/images/male-side-v1.png"
@@ -112,13 +114,34 @@
               "academic": "OK",
               "hobby": "OK"
             }
-          }
+          },
+          "approved_at": "2026-12-25",
+          "approval_quote": "はい、雌の3Dモデルも雄の側面図も承認します"
         },
         "views": {
-          "status": "not_started"
+          "status": "approved",
+          "note": "側面素材ルート。side_view v1 の承認を参照",
+          "files": [
+            "species/biwia-yodoensis/views/images/male-side-v1.png"
+          ]
         },
         "model": {
-          "status": "not_started"
+          "status": "in_progress",
+          "route": "rig-fish-from-side-view",
+          "version": 1,
+          "files": [
+            "species/biwia-yodoensis/model/glb/yodo_m-v1.glb"
+          ],
+          "sha256": "c526e4641279edc5d6d470d1811d4129980c564d806eb872872baa6f4ec7ae63",
+          "review": {
+            "version": 1,
+            "mode": "joint",
+            "status": "in_review",
+            "record": "species/biwia-yodoensis/reviews.md",
+            "verdicts": {
+              "main": "OK"
+            }
+          }
         }
       },
       "photos": [
@@ -209,6 +232,11 @@
       "event": "approved",
       "quote": "はい、承認します",
       "note": "v5"
+    },
+    {
+      "date": "2026-12-25",
+      "event": "雌の3Dモデルv3と雄の側面図v1を承認",
+      "quote": "はい、雌の3Dモデルも雄の側面図も承認します"
     }
   ]
 }

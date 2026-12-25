@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "units": "cm。水槽の中心が原点、底面 y=0、左が -x、手前のガラスが +z。heading_deg は 0 で頭が左、正の値で頭が奥へ向く",
+ "tank": {"w": 60, "d": 30, "h": 36, "water": 32, "floor": "砂まじりの泥。手前 3.5 cm、奥 6 cm", "background": "淡い黄緑の水と、ぼやけたヨシの影", "light": "晴れた昼の光を上から"},
+ "fish": [
+  {"id": "male-1", "model": "species/biwia-yodoensis/model/glb/yodo_m-v1.glb", "sex": "雄", "length_cm": 7, "pos": [-13, 3.5], "lift": 0, "heading_deg": 170, "clip": "Guard", "t": 0.8, "note": "ヨシの根元が縄張り"},
+  {"id": "female-1", "model": "species/biwia-yodoensis/model/glb/yodo_f-v3.glb", "sex": "雌", "length_cm": 7, "pos": [-2, 7], "lift": 0, "heading_deg": 12, "clip": "Hover", "t": 2},
+  {"id": "male-2", "model": "species/biwia-yodoensis/model/glb/yodo_m-v1.glb", "sex": "雄", "length_cm": 7, "pos": [17, 4], "lift": 0, "heading_deg": -8, "clip": "Rest", "t": 5, "note": "流木のそばが縄張り"},
+  {"id": "female-2", "model": "species/biwia-yodoensis/model/glb/yodo_f-v3.glb", "sex": "雌", "length_cm": 7, "pos": [9, 9.5], "lift": 0, "heading_deg": 185, "clip": "Forage", "t": 2.72}
+ ],
+ "objects": [
+  {"id": "reed-1", "kind": "reed", "name": "ヨシの株", "pos": [-20, -7], "count": 17, "spread": [7.5, 4.5]},
+  {"id": "hornwort-1", "kind": "hornwort", "name": "マツモの茂み", "pos": [21, -8], "count": 9, "spread": [6, 3.5], "height": 21},
+  {"id": "hornwort-2", "kind": "hornwort", "name": "マツモの茂み（小）", "pos": [3, -10.5], "count": 5, "spread": [4, 2], "height": 12},
+  {"id": "trapa-1", "kind": "trapa", "name": "ヒシ", "pos": [9, -6], "r": 4.2},
+  {"id": "trapa-2", "kind": "trapa", "name": "ヒシ", "pos": [18, -8.5], "r": 3.4},
+  {"id": "stone-1", "kind": "stone", "name": "水制の石", "pos": [-7, -6.5], "size": [12, 8, 9], "rot_deg": 15, "color": "gray"},
+  {"id": "stone-2", "kind": "stone", "name": "水制の石", "pos": [-13.5, -2.5], "size": [7.5, 5, 6], "rot_deg": -35, "color": "brown"},
+  {"id": "stone-3", "kind": "stone", "name": "水制の石", "pos": [0.5, -4], "size": [5.5, 3.4, 4.6], "rot_deg": 60, "color": "gray"},
+  {"id": "stone-4", "kind": "stone", "name": "水制の石", "pos": [-25.5, 2], "size": [6.5, 4.2, 5.5], "rot_deg": 5, "color": "gray"},
+  {"id": "wood-1", "kind": "wood", "name": "ヤナギの流木", "pos": [16, -3], "rot_deg": 14, "length": 21},
+  {"id": "mussel-1", "kind": "mussel", "name": "イシガイ", "pos": [4, 4.2], "rot_deg": 40},
+  {"id": "mussel-2", "kind": "mussel", "name": "イシガイ", "pos": [6.6, 2.4], "rot_deg": -15},
+  {"id": "leaves-1", "kind": "leaves", "name": "ヤナギの落ち葉", "count": 11}
+ ]
+}

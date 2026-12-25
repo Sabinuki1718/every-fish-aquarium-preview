@@ -155,7 +155,14 @@
     }
   ],
   "layout": {
-    "status": "not_started"
+    "status": "awaiting_approval",
+    "version": 1,
+    "files": [
+      "layout/v1/layout-v1.png",
+      "layout/v1/layout.json",
+      "layout/v1/layout-plan.md"
+    ],
+    "request_quote": "2ペア 淀川ワンドをイメージしてください"
   },
   "aquarium": {
     "status": "not_started"

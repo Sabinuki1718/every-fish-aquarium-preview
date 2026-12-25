@@ -29,19 +29,19 @@
           ]
         },
         "side_view": {
-          "status": "changes_requested",
-          "version": 4,
+          "status": "in_progress",
+          "version": 5,
           "files": [
-            "species/biwia-yodoensis/views/images/side-v4.jpg"
+            "species/biwia-yodoensis/views/images/side-v5.png"
           ],
-          "sha256": "a15b6f4ffec20af08d0a31896bd37abf02ae2dd4d11611b08b6cd7b50239fdce",
+          "sha256": "0a931180316b8d3a8d39e0f71dfb383abcb342b27140c59657b4c97b7ecabd2d",
           "review": {
-            "version": 4,
+            "version": 5,
             "mode": "joint",
-            "status": "changes_requested",
+            "status": "pending",
             "record": "species/biwia-yodoensis/reviews.md",
             "verdicts": {
-              "main": "NG",
+              "main": "OK",
               "academic": "pending",
               "hobby": "pending"
             }
@@ -147,6 +147,14 @@
       "species": "biwia-yodoensis-female",
       "event": "changes_requested",
       "note": "v4: 体形と模様は良好。ひげ状の糸、口、吻がNG。計算による局所修正を提案中"
+    },
+    {
+      "at": "2026-12-25",
+      "stage": "side_view",
+      "species": "biwia-yodoensis-female",
+      "event": "local_fix",
+      "quote": "はい",
+      "note": "v4の写しを計算で局所修正してv5を作成"
     }
   ]
 }

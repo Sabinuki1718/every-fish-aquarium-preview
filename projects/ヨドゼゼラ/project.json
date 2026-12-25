@@ -30,20 +30,20 @@
         },
         "side_view": {
           "status": "changes_requested",
-          "version": 2,
+          "version": 3,
           "files": [
-            "species/biwia-yodoensis/views/images/side-v2.jpg"
+            "species/biwia-yodoensis/views/images/side-v3.jpg"
           ],
-          "sha256": "62a272f1bf1d09e81e69b5ea8263bea4596f2d1385f90977a4bffca8ac2d83d9",
+          "sha256": "7dda826d1dd8f4ea873180ced36fcc321a890efe4b5eddadfc7cea989fcc1f6f",
           "review": {
-            "version": 2,
+            "version": 3,
             "mode": "joint",
             "status": "changes_requested",
             "record": "species/biwia-yodoensis/reviews.md",
             "verdicts": {
               "main": "NG",
-              "academic": "NG",
-              "hobby": "NG"
+              "academic": "pending",
+              "hobby": "pending"
             }
           }
         },
@@ -133,6 +133,13 @@
       "event": "variant_chosen",
       "quote": "この際両方作りましょうか",
       "note": "雌雄両方。雌を先に仕上げ、雄は雌の図を元にする"
+    },
+    {
+      "at": "2026-12-25",
+      "stage": "side_view",
+      "species": "biwia-yodoensis-female",
+      "event": "changes_requested",
+      "note": "v3はv2とほぼ同一。写真だけから作り直すプロンプトを案内"
     }
   ]
 }
